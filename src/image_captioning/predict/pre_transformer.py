@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "src"))
 # >>> Sửa đường dẫn package ở 3 dòng import này nếu project của bạn đặt khác <<<
 from image_captioning.data.tokenizer_vi import VietnameseTokenizer  # noqa: E402
 from image_captioning.models.cnn_encoder import CNNEncoder  # noqa: E402
-from image_captioning.models.tranformer_decoder import TransformerCaptionDecoder  # noqa: E402
+from image_captioning.models.transformer_decoder import TransformerCaptionDecoder  # noqa: E402
 
 
 def resolve(path) -> Path:

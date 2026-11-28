@@ -1,0 +1,28 @@
+{
+  "metrics": {
+    "BLEU-1": 0.6492307692306265,
+    "BLEU-2": 0.5084998914242665,
+    "BLEU-3": 0.394305357766348,
+    "BLEU-4": 0.3077104423584727,
+    "CIDEr": 0.8101430871490325
+  },
+  "images": 377,
+  "metric_library": "pycocoevalcap",
+  "tokenization": "image_captioning.data.tokenizer_vi / vocab.json strategy",
+  "ptb_tokenizer_used": false,
+  "cider_variant": "Cider (pycocoevalcap.cider.Cider)",
+  "bleu_level": "corpus-level BLEU-1..4",
+  "model": "attention_lstm",
+  "split": "val",
+  "checkpoint": "D:\\Project\\Zalo\\vietnamese-image-captioning\\checkpoints\\attention_lstm\\best.pt",
+  "checkpoint_sha256": "6dab09a3cae4a1e7a0771ea45ed720a8ad43ac31b45b74c5e389636969864aeb",
+  "vocab_sha256": "5d9c0f21e9f3b50f90203fc052e3f879f4db72fb3ba5d852c61793a51584dd84",
+  "data_sha256": "8d8be6ec9b5deda5355f1300cb7aed9ab1a7c53585fee149690ad8c6bba71432",
+  "generation": {
+    "method": "greedy-prefix",
+    "max_new_tokens": 40
+  },
+  "references_per_image": [
+    5
+  ]
+}

@@ -21,3 +21,55 @@ checkpoints/*
 *.jpg
 *.jpeg
 *.png
+
+# Secrets / credentials
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+secrets.json
+
+# IDE / OS files
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python tooling cache
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Build / package files
+build/
+dist/
+*.egg-info/
+
+# Logs / temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+
+# Training / experiment logs
+runs/
+wandb/
+lightning_logs/
+
+# Node / frontend dependencies
+node_modules/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3

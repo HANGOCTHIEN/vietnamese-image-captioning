@@ -1,16 +1,13 @@
 """Test cho TransformerCaptionDecoder.
 
-Chạy:  pytest -v test_tranformer_decoder.py
-Hoặc:  python test_tranformer_decoder.py   (chạy không cần pytest)
-
-Nếu import bị lỗi, sửa dòng import bên dưới cho đúng đường dẫn project của bạn.
+Chạy:  pytest -v tests/test_tranformer.py
+Hoặc:  python tests/test_tranformer.py
 """
+import math
 import torch
 import torch.nn as nn
-import sys
-from pathlib import Path
 
-from image_captioning.models.tranformer_decoder import TransformerCaptionDecoder
+from image_captioning.models.transformer_decoder import TransformerCaptionDecoder
 
 
 PAD, BOS, EOS = 0, 1, 2
@@ -38,12 +35,12 @@ def test_forward_shape_4d_and_3d_input():
     torch.manual_seed(0)
     m = make_model().eval()
     feats4d, caps = make_batch()
-    assert m(feats4d, caps).shape == (B, T - 1, V)
+    inp = caps[:, :-1]
+    assert m(feats4d, inp).shape == (B, T - 1, V)
 
     feats3d = feats4d.flatten(2).transpose(1, 2)  # (B, 49, C)
-    assert m(feats3d, caps).shape == (B, T - 1, V)
-    # 2 cách đưa input phải cho cùng kết quả
-    assert torch.allclose(m(feats4d, caps), m(feats3d, caps), atol=1e-5)
+    assert m(feats3d, inp).shape == (B, T - 1, V)
+    assert torch.allclose(m(feats4d, inp), m(feats3d, inp), atol=1e-5)
 
 
 def test_weight_tying():
@@ -62,12 +59,12 @@ def test_causal_mask_no_future_leak():
     torch.manual_seed(0)
     m = make_model().eval()
     feats, caps = make_batch()
-    caps2 = caps.clone()
+    inp = caps[:, :-1]
+    inp2 = inp.clone()
     k = 5
-    caps2[:, k:-1] = torch.randint(3, V, caps2[:, k:-1].shape)  # đổi phần sau vị trí k
+    inp2[:, k:] = torch.randint(3, V, inp2[:, k:].shape)  # đổi phần từ vị trí k trở đi
     with torch.no_grad():
-        out1, out2 = m(feats, caps), m(feats, caps2)
-    # input của decoder là caps[:, :-1] nên vị trí < k phải giống hệt nhau
+        out1, out2 = m(feats, inp), m(feats, inp2)
     assert torch.allclose(out1[:, :k], out2[:, :k], atol=1e-5)
     assert not torch.allclose(out1[:, k:], out2[:, k:], atol=1e-5)
 
@@ -76,17 +73,17 @@ def test_padding_no_nan_and_not_affect_valid_positions():
     torch.manual_seed(0)
     m = make_model().eval()
     feats, caps = make_batch()
-    caps[:, 6:] = PAD            # padding ở cuối
+    caps[:, 6:] = PAD
     caps[0, 5] = EOS
+    inp = caps[:, :-1]
     with torch.no_grad():
-        out = m(feats, caps)
+        out = m(feats, inp)
     assert torch.isfinite(out).all()
 
-    # thay giá trị trong vùng pad bằng token khác thì phần hợp lệ không đổi
-    caps2 = caps.clone()
-    caps2[:, 7:] = PAD
+    inp2 = inp.clone()
+    inp2[:, 7:] = PAD
     with torch.no_grad():
-        out2 = m(feats, caps2)
+        out2 = m(feats, inp2)
     assert torch.allclose(out[:, :6], out2[:, :6], atol=1e-5)
 
 
@@ -95,9 +92,10 @@ def test_image_conditioning():
     torch.manual_seed(0)
     m = make_model().eval()
     feats, caps = make_batch()
+    inp = caps[:, :-1]
     with torch.no_grad():
-        a = m(feats, caps)
-        b = m(torch.randn_like(feats), caps)
+        a = m(feats, inp)
+        b = m(torch.randn_like(feats), inp)
     assert not torch.allclose(a, b, atol=1e-5)
 
 
@@ -106,7 +104,7 @@ def test_backward_gradients():
     torch.manual_seed(0)
     m = make_model().train()
     feats, caps = make_batch()
-    logits = m(feats, caps)
+    logits = m(feats, caps[:, :-1])
     loss = nn.CrossEntropyLoss(ignore_index=PAD)(logits.reshape(-1, V), caps[:, 1:].reshape(-1))
     loss.backward()
     assert torch.isfinite(loss)
@@ -120,10 +118,9 @@ def test_initial_loss_close_to_log_vocab():
     m = make_model().eval()
     feats, caps = make_batch()
     with torch.no_grad():
-        logits = m(feats, caps)
+        logits = m(feats, caps[:, :-1])
         loss = nn.CrossEntropyLoss(ignore_index=PAD)(logits.reshape(-1, V), caps[:, 1:].reshape(-1))
-    import math
-    assert loss.item() < math.log(V) * 3  # không nổ bất thường lúc khởi tạo
+    assert loss.item() < math.log(V) * 3
 
 
 def _overfit(m, feats, caps, steps=400, lr=2e-3):
@@ -132,7 +129,7 @@ def _overfit(m, feats, caps, steps=400, lr=2e-3):
     m.train()
     loss = None
     for _ in range(steps):
-        logits = m(feats, caps)
+        logits = m(feats, caps[:, :-1])
         loss = crit(logits.reshape(-1, V), caps[:, 1:].reshape(-1))
         opt.zero_grad()
         loss.backward()

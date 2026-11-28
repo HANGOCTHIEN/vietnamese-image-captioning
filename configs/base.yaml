@@ -1,0 +1,32 @@
+project: ktvic-image-captioning
+seed: 42
+data:
+  train: data/processed/train.jsonl
+  val: data/processed/val.jsonl
+  test: data/processed/test.jsonl
+  vocab: data/processed/vocab.json
+  feature_dir: data/features          # <--- THÊM DÒNG NÀY (để dùng feature đã trích xuất sẵn)
+encoder:
+  architecture: resnet50
+  pretrained: true
+  freeze_backbone: true
+  encoder_dim: 2048
+training:
+  batch_size: 128                     # <--- TĂNG TỪ 16 LÊN 128 (do không còn ResNet50 chiếm VRAM)
+  epochs: 20
+  num_workers: 4                  # <--- TĂNG TỪ 0 LÊN 4 (đọc song song nhiều luồng)
+  amp: false                           # <--- BẬT MIXED PRECISION (bf16) trên GPU
+  learning_rate: 0.0005               # <--- Có thể tăng nhẹ từ 0.0003 lên 0.0005 khi dùng batch lớn
+  weight_decay: 0.0001
+  gradient_clip_norm: 1.0
+  early_stopping_patience: 5
+  device: auto
+  checkpoint_root: checkpoints
+generation:
+  max_new_tokens: 40
+  batch_size: 32                      # <--- TĂNG TỪ 8 LÊN 32 để evaluate nhanh hơn
+  device: auto
+evaluation:
+  # Tokenizer của từng caption phải thống nhất với preprocessing.
+  split: val
+  result_root: results

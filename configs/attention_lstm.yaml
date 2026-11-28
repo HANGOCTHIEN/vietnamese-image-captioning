@@ -1,0 +1,9 @@
+model:
+  name: attention_lstm
+  feature_mode: spatial
+decoder:
+  embedding_dim: 256
+  hidden_dim: 512
+  attention_dim: 256
+  dropout: 0.3
+# Kiểm tra tên class/constructor thực tế sau khi merge decoder.

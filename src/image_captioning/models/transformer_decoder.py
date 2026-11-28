@@ -89,9 +89,9 @@ class TransformerCaptionDecoder(nn.Module):
 
     # ---------- huấn luyện ----------
     def forward(self, img_feats, captions):
-        """Teacher forcing. Trả về logits (B, T-1, V) ứng với captions[:, 1:]."""
-        memory = self.encode_image(img_feats)
-        return self.decode(captions[:, :-1], memory)
+            """Teacher forcing. Nhận captions đã cắt sẵn (B, T) và trả về logits (B, T, V)."""
+            memory = self.encode_image(img_feats)
+            return self.decode(captions, memory)
 
     # ---------- suy luận ----------
     @torch.no_grad()

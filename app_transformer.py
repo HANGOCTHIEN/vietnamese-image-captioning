@@ -19,7 +19,7 @@ import gradio as gr  # noqa: E402
 import torch  # noqa: E402
 
 # Dùng lại hàm trong script predict của bạn (đổi đường dẫn import nếu bạn đã đổi tên/chuyển file)
-from image_captioning.predict.pre_tranformer import (  # noqa: E402
+from image_captioning.predict.pre_transformer import (  # noqa: E402
     caption_image, image_transform, load_model)
 
 

@@ -1,22 +1,22 @@
 {
   "metrics": {
-    "BLEU-1": 66.33478531423982,
-    "BLEU-2": 51.85000879100951,
-    "BLEU-3": 39.813957813922734,
-    "BLEU-4": 30.992593548433884,
-    "ROUGE-L": 50.99038513520181,
-    "CIDEr": 82.96186010012336
+    "BLEU-1": 66.50082918738633,
+    "BLEU-2": 52.59482447374293,
+    "BLEU-3": 40.854570407443106,
+    "BLEU-4": 32.077804804889375,
+    "ROUGE-L": 51.871269425168975,
+    "CIDEr": 89.27695045053461
   },
   "stats": {
     "num_images": 558,
-    "avg_length": 11.519713261648745,
-    "unique_captions": 362,
-    "unique_ratio": 0.6487455197132617,
-    "vocab_used": 195,
+    "avg_length": 11.887096774193548,
+    "unique_captions": 396,
+    "unique_ratio": 0.7096774193548387,
+    "vocab_used": 203,
     "unk_ratio": 0.0
   },
   "settings": {
-    "ckpt": "checkpoints/best.pt",
+    "ckpt": ".\\checkpoints\\best.pt",
     "split": "test",
     "beam": 3,
     "max_len": 30,

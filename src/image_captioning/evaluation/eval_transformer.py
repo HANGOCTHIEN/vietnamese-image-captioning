@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from image_captioning.data.dataset import KTVICDataset, create_dataloader  # noqa: E402
 from image_captioning.data.tokenizer_vi import VietnameseTokenizer  # noqa: E402
 from image_captioning.models.cnn_encoder import CNNEncoder  # noqa: E402
-from image_captioning.models.tranformer_decoder import TransformerCaptionDecoder  # noqa: E402
+from image_captioning.models.transformer_decoder import TransformerCaptionDecoder  # noqa: E402
 
 _PUNCT = re.compile(r"[^\w\s]", re.UNICODE)
 

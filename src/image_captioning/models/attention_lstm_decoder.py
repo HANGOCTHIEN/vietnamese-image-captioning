@@ -12,7 +12,7 @@ from .cnn_encoder import CNNEncoder
 @dataclass(frozen=True)
 class SpecialTokens:
     """
-    Đồng bộ trực tiếp chỉ số token đặc biệt từ VietnameseTokenizer của dự án:
+    Đồng bộ chỉ số token đặc biệt từ VietnameseTokenizer:
     pad=0 (<pad>), bos/sos=1 (<bos>), eos=2 (<eos>), unk=3 (<unk>).
     """
 
@@ -23,18 +23,14 @@ class SpecialTokens:
 
     PAD_IDX: int = VietnameseTokenizer.pad_id   # 0
     BOS_IDX: int = VietnameseTokenizer.bos_id   # 1
-    SOS_IDX: int = VietnameseTokenizer.bos_id   # 1 (alias cho BOS_IDX)
+    SOS_IDX: int = VietnameseTokenizer.bos_id   # 1
     EOS_IDX: int = VietnameseTokenizer.eos_id   # 2
     UNK_IDX: int = VietnameseTokenizer.unk_id   # 3
 
 
 @contextmanager
 def _preserve_eval_mode(module: nn.Module):
-    """
-    Chuyển tạm thời mô hình sang eval() để tắt Dropout khi sinh caption,
-    sau đó khôi phục nguyên trạng thái train/eval riêng của từng submodule
-    (giữ nguyên trạng thái eval() của backbone khi freeze).
-    """
+    """Tạm thời chuyển sang eval() khi sinh caption rồi khôi phục trạng thái cũ."""
     states = {sub: sub.training for sub in module.modules()}
     try:
         module.eval()
@@ -76,15 +72,18 @@ class BahdanauAttention(nn.Module):
 
 class AttentionLSTMDecoder(nn.Module):
     """
-    Bộ giải mã LSTM tích hợp Bahdanau Attention.
-    Tương thích trực tiếp với CNNEncoder, VietnameseTokenizer và KTVICDataset.
+    Bộ giải mã LSTM tích hợp Bahdanau Attention, chuẩn hóa theo CaptionModel:
+    - Nhận spatial_features [B, N, encoder_dim] và input_ids [B, T]
+    - Trả về logits [B, T, vocab_size]
     """
 
     def __init__(
         self,
         vocab_size: int,
         embed_dim: int = 256,
+        embedding_dim: int | None = None,  # Alias phòng trường hợp config YAML dùng tên embedding_dim
         decoder_dim: int = 512,
+        hidden_dim: int | None = None,     # Alias phòng trường hợp config YAML dùng tên hidden_dim
         attention_dim: int = 256,
         encoder_dim: int = CNNEncoder.encoder_dim,
         pad_idx: int = SpecialTokens.PAD_IDX,
@@ -93,11 +92,15 @@ class AttentionLSTMDecoder(nn.Module):
         dropout: float = 0.5,
         use_attention: bool = True,
         use_deep_output: bool = False,
+        **kwargs,  # Hứng các tham số phụ từ config YAML (nếu có) để không báo lỗi TypeError
     ) -> None:
         super().__init__()
+        effective_embed_dim = embedding_dim if embedding_dim is not None else embed_dim
+        effective_decoder_dim = hidden_dim if hidden_dim is not None else decoder_dim
+
         self.vocab_size = vocab_size
-        self.embed_dim = embed_dim
-        self.decoder_dim = decoder_dim
+        self.embed_dim = effective_embed_dim
+        self.decoder_dim = effective_decoder_dim
         self.encoder_dim = encoder_dim
         self.pad_idx = pad_idx
         self.sos_idx = sos_idx
@@ -108,90 +111,34 @@ class AttentionLSTMDecoder(nn.Module):
         self.attention = (
             BahdanauAttention(
                 encoder_dim=encoder_dim,
-                decoder_dim=decoder_dim,
+                decoder_dim=effective_decoder_dim,
                 attention_dim=attention_dim,
             )
             if use_attention
             else None
         )
-        self.embedding = nn.Embedding(vocab_size, embed_dim, padding_idx=pad_idx)
+        self.embedding = nn.Embedding(vocab_size, effective_embed_dim, padding_idx=pad_idx)
         self.dropout = nn.Dropout(p=dropout)
 
-        self.init_h = nn.Linear(encoder_dim, decoder_dim)
-        self.init_c = nn.Linear(encoder_dim, decoder_dim)
-        self.decode_step = nn.LSTMCell(embed_dim + encoder_dim, decoder_dim)
+        self.init_h = nn.Linear(encoder_dim, effective_decoder_dim)
+        self.init_c = nn.Linear(encoder_dim, effective_decoder_dim)
+        self.decode_step = nn.LSTMCell(effective_embed_dim + encoder_dim, effective_decoder_dim)
 
         if use_deep_output:
             self.deep_output = nn.Linear(
-                decoder_dim + encoder_dim + embed_dim, embed_dim
+                effective_decoder_dim + encoder_dim + effective_embed_dim, effective_embed_dim
             )
-            self.fc = nn.Linear(embed_dim, vocab_size)
+            self.fc = nn.Linear(effective_embed_dim, vocab_size)
         else:
-            self.fc = nn.Linear(decoder_dim, vocab_size)
-
-    def _validate_encoder_outputs(
-        self,
-        global_features: torch.Tensor,
-        spatial_features: torch.Tensor,
-    ) -> None:
-        if global_features.ndim != 2 or global_features.shape[1] != self.encoder_dim:
-            raise ValueError(
-                f"global_features phải có shape [B, {self.encoder_dim}], "
-                f"nhận được {tuple(global_features.shape)}."
-            )
-        if spatial_features.ndim != 3 or spatial_features.shape[2] != self.encoder_dim:
-            raise ValueError(
-                f"spatial_features phải có shape [B, num_pixels, {self.encoder_dim}], "
-                f"nhận được {tuple(spatial_features.shape)}."
-            )
-        if global_features.shape[0] != spatial_features.shape[0]:
-            raise ValueError(
-                "Batch size không khớp giữa global_features và spatial_features: "
-                f"{global_features.shape[0]} vs {spatial_features.shape[0]}."
-            )
-
-    def _validate_captions(
-        self,
-        captions: torch.Tensor,
-        global_features: torch.Tensor,
-    ) -> None:
-        if captions.ndim != 2 or captions.size(1) < 2:
-            raise ValueError(
-                "captions phải có shape [B, max_len] với max_len >= 2, "
-                f"nhận được {tuple(captions.shape)}."
-            )
-        if captions.size(0) != global_features.size(0):
-            raise ValueError(
-                "Batch size của captions và encoder outputs không khớp: "
-                f"{captions.size(0)} vs {global_features.size(0)}."
-            )
-        if captions.dtype != torch.long:
-            raise TypeError(
-                f"captions phải có dtype torch.long, nhận được {captions.dtype}."
-            )
-        if captions.device != global_features.device:
-            raise ValueError(
-                "captions và encoder outputs phải nằm trên cùng device: "
-                f"{captions.device} vs {global_features.device}."
-            )
-        if (captions < 0).any() or (captions >= self.vocab_size).any():
-            raise ValueError(
-                f"captions chứa token ID ngoài phạm vi hợp lệ [0, {self.vocab_size - 1}]."
-            )
-        if not torch.all(captions[:, 0] == self.sos_idx):
-            raise ValueError(
-                f"Mỗi caption phải bắt đầu bằng BOS/SOS (ID={self.sos_idx})."
-            )
-        if not torch.all((captions == self.eos_idx).any(dim=1)):
-            raise ValueError(
-                f"Mỗi caption phải chứa ít nhất một token EOS (ID={self.eos_idx})."
-            )
+            self.fc = nn.Linear(effective_decoder_dim, vocab_size)
 
     def init_hidden_state(
-        self, global_features: torch.Tensor
+        self, spatial_features: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        h = torch.tanh(self.init_h(global_features))
-        c = torch.tanh(self.init_c(global_features))
+        # Tính đặc trưng toàn cục trung bình từ spatial_features [B, N, D] -> [B, D]
+        mean_spatial = spatial_features.mean(dim=1)
+        h = torch.tanh(self.init_h(mean_spatial))
+        c = torch.tanh(self.init_c(mean_spatial))
         return h, c
 
     def forward_step(
@@ -225,130 +172,41 @@ class AttentionLSTMDecoder(nn.Module):
 
     def forward(
         self,
-        global_features: torch.Tensor,
         spatial_features: torch.Tensor,
-        captions: torch.Tensor,
-        teacher_forcing_ratio: float = 1.0,
-    ) -> tuple[torch.Tensor, torch.Tensor]:
-        """
-        Args:
-            captions: Truyền trực tiếp batch['caption_ids'] từ collate_fn, shape [B, max_len].
-        """
-        self._validate_encoder_outputs(global_features, spatial_features)
-        self._validate_captions(captions, global_features)
-        if not (0.0 <= teacher_forcing_ratio <= 1.0):
-            raise ValueError(
-                f"teacher_forcing_ratio phải nằm trong [0.0, 1.0], nhận được {teacher_forcing_ratio}."
-            )
-
-        batch_size = global_features.size(0)
-        num_pixels = spatial_features.size(1)
-        decode_len = captions.size(1) - 1
-
-        h, c = self.init_hidden_state(global_features)
-
-        predictions = global_features.new_zeros(
-            batch_size, decode_len, self.vocab_size
-        )
-        alphas = spatial_features.new_zeros(batch_size, decode_len, num_pixels)
-
-        input_word = captions[:, 0]
-
-        for t in range(decode_len):
-            logits, (h, c), alpha = self.forward_step(
-                input_word, (h, c), spatial_features
-            )
-            predictions[:, t, :] = logits
-            alphas[:, t, :] = alpha
-
-            use_tf = (
-                torch.rand(batch_size, device=global_features.device)
-                < teacher_forcing_ratio
-            )
-            predicted_words = logits.argmax(dim=-1)
-            input_word = torch.where(use_tf, captions[:, t + 1], predicted_words)
-
-        return predictions, alphas
-
-    def compute_doubly_stochastic_loss(
-        self,
-        alphas: torch.Tensor,
-        captions: torch.Tensor,
-        pad_idx: int | None = None,
-        lambda_c: float = 1.0,
+        input_ids: torch.Tensor,
     ) -> torch.Tensor:
         """
-        Tính phạt Doubly Stochastic Attention: lambda_c * sum_i (1 - sum_t alpha_{t,i})^2.
-        Tự động loại bỏ các bước <pad> khỏi tổng theo trục thời gian t.
+        Chuẩn hóa hoàn toàn với CaptionModel:
+        Args:
+            spatial_features: Tensor [B, num_pixels, encoder_dim]
+            input_ids: Tensor [B, T] (đã cắt sẵn captions[:, :-1] từ engine/train.py)
+        Returns:
+            logits: Tensor [B, T, vocab_size]
         """
-        if lambda_c < 0:
-            raise ValueError(f"lambda_c phải >= 0, nhận được {lambda_c}.")
-        if alphas.ndim != 3:
-            raise ValueError(
-                f"alphas phải có shape [B, L-1, N], nhận được {tuple(alphas.shape)}."
+        batch_size, seq_len = input_ids.shape
+        h, c = self.init_hidden_state(spatial_features)
+
+        predictions = spatial_features.new_zeros(batch_size, seq_len, self.vocab_size)
+
+        for t in range(seq_len):
+            logits, (h, c), _ = self.forward_step(
+                input_ids[:, t], (h, c), spatial_features
             )
-        if captions.ndim != 2:
-            raise ValueError(
-                f"captions phải có shape [B, L], nhận được {tuple(captions.shape)}."
-            )
-        if alphas.shape[:2] != (captions.size(0), captions.size(1) - 1):
-            raise ValueError(
-                f"Shape của alphas {tuple(alphas.shape[:2])} và captions "
-                f"{(captions.size(0), captions.size(1) - 1)} không khớp."
-            )
+            predictions[:, t, :] = logits
 
-        if not self.use_attention:
-            return alphas.new_zeros(())
-
-        effective_pad = self.pad_idx if pad_idx is None else pad_idx
-        valid_mask = (captions[:, 1:] != effective_pad).to(alphas.dtype).unsqueeze(-1)
-        masked_alphas = alphas * valid_mask
-        region_attention_sum = masked_alphas.sum(dim=1)
-        penalty = ((1.0 - region_attention_sum) ** 2).sum(dim=1).mean()
-        return lambda_c * penalty
-
-    def trim_sequences(self, token_ids: torch.Tensor) -> list[list[int]]:
-        """
-        Cắt sạch từng chuỗi tại <eos> đầu tiên và loại bỏ <bos>, <pad>
-        trước khi gọi vocab.decode() của VietnameseTokenizer.
-        """
-        cleaned_batch: list[list[int]] = []
-        for seq in token_ids.tolist():
-            cleaned: list[int] = []
-            for idx in seq:
-                if idx == self.eos_idx:
-                    break
-                if idx in (self.sos_idx, self.pad_idx):
-                    continue
-                cleaned.append(int(idx))
-            cleaned_batch.append(cleaned)
-        return cleaned_batch
-
-    def decode_predictions(
-        self,
-        token_ids: torch.Tensor,
-        vocab: VietnameseTokenizer,
-    ) -> list[str]:
-        """Cắt <eos> theo từng mẫu rồi chuyển sang chuỗi tiếng Việt qua vocab.decode()."""
-        trimmed = self.trim_sequences(token_ids)
-        return [vocab.decode(seq, skip_special_tokens=True) for seq in trimmed]
+        return predictions
 
     @torch.inference_mode()
     def generate_greedy(
         self,
-        global_features: torch.Tensor,
         spatial_features: torch.Tensor,
         max_len: int = 30,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        if max_len < 1:
-            raise ValueError(f"max_len phải >= 1, nhận được {max_len}.")
-        self._validate_encoder_outputs(global_features, spatial_features)
-
         with _preserve_eval_mode(self):
-            batch_size = global_features.size(0)
-            device = global_features.device
+            batch_size = spatial_features.size(0)
+            device = spatial_features.device
 
-            h, c = self.init_hidden_state(global_features)
+            h, c = self.init_hidden_state(spatial_features)
             input_word = torch.full(
                 (batch_size,), self.sos_idx, dtype=torch.long, device=device
             )
@@ -362,7 +220,6 @@ class AttentionLSTMDecoder(nn.Module):
                     input_word, (h, c), spatial_features
                 )
                 predicted = logits.argmax(dim=-1)
-
                 predicted = torch.where(
                     finished,
                     torch.full_like(predicted, self.pad_idx),
@@ -383,44 +240,28 @@ class AttentionLSTMDecoder(nn.Module):
     @torch.inference_mode()
     def generate_beam_search(
         self,
-        global_features: torch.Tensor,
         spatial_features: torch.Tensor,
         beam_size: int = 3,
         max_len: int = 30,
         length_penalty: float = 0.7,
     ) -> tuple[list[int], torch.Tensor]:
-        if beam_size < 1 or beam_size > self.vocab_size:
-            raise ValueError(
-                f"beam_size phải nằm trong [1, {self.vocab_size}], nhận được {beam_size}."
-            )
-        if max_len < 1:
-            raise ValueError(f"max_len phải >= 1, nhận được {max_len}.")
-        if length_penalty < 0:
-            raise ValueError(
-                f"length_penalty phải >= 0, nhận được {length_penalty}."
-            )
-
-        self._validate_encoder_outputs(global_features, spatial_features)
-        if global_features.size(0) != 1:
-            raise ValueError(
-                "generate_beam_search chỉ hỗ trợ từng ảnh một (batch_size=1), "
-                f"nhận được batch_size={global_features.size(0)}."
-            )
+        if spatial_features.size(0) != 1:
+            raise ValueError("generate_beam_search chỉ hỗ trợ batch_size=1.")
 
         with _preserve_eval_mode(self):
             k = beam_size
             num_pixels = spatial_features.size(1)
-            device = global_features.device
+            device = spatial_features.device
 
             encoder_out = spatial_features.expand(k, num_pixels, self.encoder_dim)
-            h, c = self.init_hidden_state(global_features.expand(k, self.encoder_dim))
+            h, c = self.init_hidden_state(encoder_out)
 
             k_prev_words = torch.full(
                 (k,), self.sos_idx, dtype=torch.long, device=device
             )
             seqs = k_prev_words.unsqueeze(1)
             seqs_alpha = spatial_features.new_zeros(k, 0, num_pixels)
-            top_k_scores = global_features.new_zeros(k, 1)
+            top_k_scores = spatial_features.new_zeros(k, 1)
 
             complete_seqs: list[list[int]] = []
             complete_seqs_alpha: list[torch.Tensor] = []
@@ -503,67 +344,3 @@ class AttentionLSTMDecoder(nn.Module):
                 valid_steps = step_idx + 1
 
             return clean_seq, raw_best_alpha[:valid_steps]
-
-
-class AttentionLSTMCaptioner(nn.Module):
-    """Mô hình End-to-End ghép CNNEncoder và AttentionLSTMDecoder."""
-
-    def __init__(
-        self,
-        encoder: CNNEncoder,
-        decoder: AttentionLSTMDecoder,
-    ) -> None:
-        super().__init__()
-        if encoder.encoder_dim != decoder.encoder_dim:
-            raise ValueError(
-                f"encoder_dim không khớp giữa Encoder ({encoder.encoder_dim}) "
-                f"và Decoder ({decoder.encoder_dim})."
-            )
-        self.encoder = encoder
-        self.decoder = decoder
-
-    def forward(
-        self,
-        images: torch.Tensor,
-        captions: torch.Tensor,
-        teacher_forcing_ratio: float = 1.0,
-    ) -> tuple[torch.Tensor, torch.Tensor]:
-        global_features, spatial_features = self.encoder(images)
-        return self.decoder(
-            global_features=global_features,
-            spatial_features=spatial_features,
-            captions=captions,
-            teacher_forcing_ratio=teacher_forcing_ratio,
-        )
-
-    @torch.inference_mode()
-    def generate_greedy(
-        self,
-        images: torch.Tensor,
-        max_len: int = 30,
-    ) -> tuple[torch.Tensor, torch.Tensor]:
-        with _preserve_eval_mode(self):
-            global_features, spatial_features = self.encoder(images)
-            return self.decoder.generate_greedy(
-                global_features=global_features,
-                spatial_features=spatial_features,
-                max_len=max_len,
-            )
-
-    @torch.inference_mode()
-    def generate_beam_search(
-        self,
-        image: torch.Tensor,
-        beam_size: int = 3,
-        max_len: int = 30,
-        length_penalty: float = 0.7,
-    ) -> tuple[list[int], torch.Tensor]:
-        with _preserve_eval_mode(self):
-            global_features, spatial_features = self.encoder(image)
-            return self.decoder.generate_beam_search(
-                global_features=global_features,
-                spatial_features=spatial_features,
-                beam_size=beam_size,
-                max_len=max_len,
-                length_penalty=length_penalty,
-            )
