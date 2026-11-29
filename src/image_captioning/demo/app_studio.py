@@ -1,8 +1,9 @@
 """Local-only Social Caption Studio. Run: python src/image_captioning/demo/app_studio.py"""
-from pathlib import Path
-import gc
+from contextlib import asynccontextmanager
 import io
+import logging
 import os
+from pathlib import Path
 import sys
 import threading
 from typing import Literal
@@ -13,18 +14,18 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, SecretStr
 from PIL import Image, ImageOps
-from image_captioning.demo.social_inference import MODELS, resolve, load_runner
+from image_captioning.demo.social_inference import MODELS, resolve
+from image_captioning.demo.runner_cache import LOAD_ORDER, RunnerCache, is_capacity_error
 from image_captioning.demo.social_gpt import STYLES, rewrite
 
 load_dotenv(ROOT / '.env', override=False)
 WEB = Path(__file__).parent / 'web'
-app = FastAPI(title='Social Caption Studio', docs_url=None, redoc_url=None, openapi_url=None)
-app.mount('/assets', StaticFiles(directory=WEB), name='assets')
 lock = threading.RLock()
-runner = None
-signature = None
+cache = RunnerCache()
+logger = logging.getLogger('uvicorn.error')
 
 class Settings(BaseModel):
     model: str = 'clip_scst'
@@ -33,6 +34,34 @@ class Settings(BaseModel):
     paths: dict[str, str] = Field(default_factory=dict)
     vocab: str = ''
     clip_name: str = 'openai/clip-vit-base-patch16'
+
+
+def preload_models():
+    settings = Settings()
+    with lock:
+        for kind in LOAD_ORDER:
+            try:
+                runner = cache.get(kind, settings)
+            except Exception as exc:
+                logger.warning('Studio: chưa nạp %s: %s', kind, exc)
+            else:
+                logger.info('Studio: đã nạp %s vào cache (%s)', kind, runner.device)
+        logger.info('Studio: %d/%d mô hình trong cache', len(cache.items), len(LOAD_ORDER))
+
+
+@asynccontextmanager
+async def lifespan(app):
+    await run_in_threadpool(preload_models)
+    try:
+        yield
+    finally:
+        await run_in_threadpool(clear_cache)
+
+
+app = FastAPI(title='Social Caption Studio', docs_url=None, redoc_url=None,
+              openapi_url=None, lifespan=lifespan)
+app.mount('/assets', StaticFiles(directory=WEB), name='assets')
+
 
 class RewriteRequest(BaseModel):
     caption: str = Field(min_length=1, max_length=5000)
@@ -50,17 +79,6 @@ def index():
 def config():
     return {'models': [{'id': k, 'label': label, 'path': path, 'available': resolve(path).is_file()} for k,(label,path) in MODELS.items()], 'styles': STYLES, 'gemini_ready': bool(os.getenv('GEMINI_API_KEY','').strip()), 'gemini_model': os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite')}
 
-def release():
-    global runner, signature
-    runner = signature = None
-    gc.collect()
-    try:
-        import torch
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
-    except ImportError:
-        pass
-
 class GeminiKeyRequest(BaseModel):
     api_key: SecretStr
 
@@ -73,24 +91,29 @@ def set_gemini_key(body: GeminiKeyRequest):
     os.environ['GEMINI_API_KEY'] = key
     return {'gemini_ready': True}
 
+def clear_cache():
+    with lock:
+        cache.clear()
+
 @app.post('/api/cache/clear')
 def clear():
-    with lock:
-        release()
+    clear_cache()
     return {'ok': True}
 
 def infer(kind, image, s):
-    global runner, signature
-    path = resolve(s.paths.get(kind, MODELS[kind][1]).strip())
-    stat = path.stat()
-    v = resolve(s.vocab.strip()) if s.vocab.strip() else ROOT / 'data/processed/vocab.json'
-    vs = (v.stat().st_mtime_ns, v.stat().st_size) if v.is_file() else None
-    sig = (kind, str(path), stat.st_mtime_ns, stat.st_size, s.device, s.vocab, vs, s.clip_name)
-    if signature != sig:
-        release()
-        runner = load_runner(kind, str(path), s.device, s.vocab, s.clip_name)
-        signature = sig
-    caption, ms = runner.caption(image, s.beams)
+    runner = cache.get(kind, s)
+    while True:
+        try:
+            caption, ms = runner.caption(image, s.beams)
+        except (MemoryError, RuntimeError, OSError) as exc:
+            if not is_capacity_error(exc):
+                raise
+            failure = str(exc)
+        else:
+            break
+        device = 'cuda' if runner.device.type == 'cuda' else None
+        if not cache.evict_lower(kind, device=device):
+            raise MemoryError(f'Không đủ bộ nhớ để {kind} sinh caption: {failure}')
     if not caption:
         raise ValueError('Mô hình trả caption rỗng.')
     return {'kind': kind, 'caption': caption, 'ms': ms, 'note': runner.note}
