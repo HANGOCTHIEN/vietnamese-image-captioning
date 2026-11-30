@@ -102,7 +102,7 @@ def load_runner(kind, checkpoint, device_name='auto', vocab_override='', clip_na
             raise ValueError(f'CLIP hidden_size={vision.config.hidden_size} không khớp checkpoint ({dim}).')
         if device.type == 'cuda':
             vision = vision.half()
-        return Runner(kind, model.to(device).eval(), tok, device, processor, vision.to(device).eval(), note='CLIP lớp áp chót; beam search. Xác nhận đúng checkpoint SCST và CLIP ID.')
+        return Runner(kind, model.to(device).eval(), tok, device, processor, vision.to(device).eval(), note='CLIP; beam search.')
     transform = ResNet50_Weights.IMAGENET1K_V2.transforms()
     if 'model_state_dict' in ckpt:
         config = ckpt.get('model_config')
@@ -124,7 +124,7 @@ def load_runner(kind, checkpoint, device_name='auto', vocab_override='', clip_na
             max_len = model.decoder.pos_enc.pe.size(1)-1
         return Runner(kind, model.to(device).eval(), vocab, device, transform,
                       default_length=int(config.get('generation', {}).get('max_new_tokens', 40)), max_length=max_len,
-                      note='Greedy prefix. ' + ('Khôi phục ResNet50 ImageNet V2 do train từ cached features.' if precomputed else 'Dùng encoder từ checkpoint.'))
+                      note='Greedy prefix. ' + ('ResNet50 ImageNet.' if precomputed else 'Dùng encoder từ checkpoint.'))
     if kind == 'transformer' and 'decoder' in ckpt and 'config' in ckpt:
         from image_captioning.data.tokenizer_vi import VietnameseTokenizer
         from image_captioning.models.transformer_decoder import TransformerCaptionDecoder
