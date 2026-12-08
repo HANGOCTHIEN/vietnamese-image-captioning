@@ -1,0 +1,511 @@
+% !TeX program = xelatex
+% Kịch bản 16 slide, thời lượng gợi ý 11 phút.
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{vietnamese}
+\setsansfont{lmsans10-regular.otf}[
+  BoldFont=lmsans10-bold.otf,
+  ItalicFont=lmsans10-oblique.otf,
+  BoldItalicFont=lmsans10-boldoblique.otf
+]
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{tcolorbox}
+\usepackage{pgfplots}
+\usetikzlibrary{arrows.meta,positioning}
+\pgfplotsset{compat=1.18}
+
+\usetheme{Madrid}
+\usefonttheme[onlymath]{serif}
+\linespread{1.2}
+
+\definecolor{Primary}{HTML}{1E3A8A}
+\definecolor{Ink}{HTML}{0F172A}
+\definecolor{Muted}{HTML}{475569}
+\definecolor{Rule}{HTML}{CBD5E1}
+\definecolor{Panel}{HTML}{F8FAFC}
+\definecolor{Teal}{HTML}{0F766E}
+\definecolor{TealTint}{HTML}{E2F5F1}
+
+% Điền tên tác giả hoặc tên nhóm tại đây.
+\newcommand{\TeamName}{Nhóm thực hiện: Sơn Thiện Sang}
+\title[Chú thích ảnh tiếng Việt]{Xây dựng hệ thống sinh chú thích ảnh tiếng Việt}
+\author[Sơn Thiện Sang]{\TeamName}
+\hypersetup{pdflang=vi}
+
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=Ink,bg=white}
+\setbeamercolor{structure}{fg=Primary}
+\setbeamercolor{frametitle}{fg=Primary,bg=white}
+\setbeamercolor{caption}{fg=Muted}
+\setbeamercolor{deck footer}{fg=Muted,bg=white}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamerfont{caption}{size=\footnotesize}
+\setbeamerfont{footnote}{size=\footnotesize}
+\setbeamerfont{deck footer}{size=\footnotesize}
+\setbeamertemplate{headline}{}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}[square]
+
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=9mm,dp=2.8mm,leftskip=9mm]{frametitle}
+    \usebeamerfont{frametitle}\insertframetitle
+  \end{beamercolorbox}%
+  \nointerlineskip
+  \hbox to\textwidth{\color{Rule}\leaders\hrule height 0.4pt\hfill}%
+}
+\setbeamertemplate{footline}{%
+  \nointerlineskip
+  \hbox to\paperwidth{%
+    \hskip9mm\color{Rule}\leaders\hrule height 0.4pt\hfill\hskip9mm}%
+  \nointerlineskip
+  \hbox{%
+    \begin{beamercolorbox}[wd=.30\paperwidth,ht=3.5mm,dp=2.2mm,leftskip=9mm]{deck footer}
+      \usebeamerfont{deck footer}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.40\paperwidth,ht=3.5mm,dp=2.2mm,center]{deck footer}
+      \usebeamerfont{deck footer}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.30\paperwidth,ht=3.5mm,dp=2.2mm,right,rightskip=9mm]{deck footer}
+      \usebeamerfont{deck footer}Trang \insertframenumber{} / \inserttotalframenumber
+    \end{beamercolorbox}%
+  }%
+}
+
+\newcommand{\SlideNote}[1]{%
+  \par\smallskip
+  {\raggedright\usebeamerfont{caption}\usebeamercolor[fg]{caption}#1\par}%
+}
+\newcommand{\BlockTitle}[1]{%
+  {\color{Primary}\bfseries #1}\par\smallskip
+}
+\newenvironment{Points}{%
+  \begin{itemize}\setlength{\itemsep}{0.55ex}\raggedright
+}{\end{itemize}}
+
+\newtcolorbox{PanelBox}[1][]{%
+  colback=Panel,colframe=Rule,coltext=Ink,boxrule=.4pt,arc=.8mm,
+  boxsep=0pt,left=3mm,right=3mm,top=2mm,bottom=2mm,
+  before skip=0pt,after skip=0pt,before upper=\raggedright,#1
+}
+
+\tikzset{
+  pipeline node/.style={
+    draw=Rule,fill=Panel,rounded corners=.8mm,
+    text width=34mm,minimum height=19mm,
+    inner xsep=2mm,inner ysep=2mm,align=left,font=\small
+  },
+  pipeline edge/.style={-{Stealth[length=2mm]},draw=Primary,line width=.6pt}
+}
+\newcommand{\Pipeline}[6]{%
+  \par\centering
+  \begin{tikzpicture}[node distance=9mm]
+    \node[pipeline node] (first) {\textcolor{Primary}{\textbf{#1}}\\[.5mm]#2};
+    \node[pipeline node,right=of first] (middle) {\textcolor{Primary}{\textbf{#3}}\\[.5mm]#4};
+    \node[pipeline node,right=of middle] (last) {\textcolor{Primary}{\textbf{#5}}\\[.5mm]#6};
+    \draw[pipeline edge] (first) -- (middle);
+    \draw[pipeline edge] (middle) -- (last);
+  \end{tikzpicture}\par
+  \raggedright
+}
+
+% Đường dẫn, chiều cao tối đa, chú thích ảnh.
+\newcommand{\ImageSlot}[3]{%
+  \IfFileExists{#1}{%
+    {\centering
+      \includegraphics[width=\linewidth,height=#2,keepaspectratio]{#1}\par
+    }%
+    \SlideNote{#3}%
+  }{%
+    \textbf{#3}\par
+    {\footnotesize\color{Muted}\texttt{\detokenize{#1}}}\par
+  }%
+}
+
+\newcommand{\MatchCard}[3]{%
+  \begin{PanelBox}
+    {\Large\bfseries\color{Primary}#1}%
+    {\footnotesize\color{Muted}\enspace #2}\par\smallskip
+    \textbf{#3}
+  \end{PanelBox}%
+}
+\newcommand{\Best}[1]{\cellcolor{TealTint}\textcolor{Teal}{\textbf{#1}}}
+
+\begin{document}
+
+% 1 — 0:20
+\begin{frame}[c]
+  \raggedright
+  \vspace{3mm}
+  \vspace{2mm}
+  {\color{Primary}\fontsize{22}{27}\selectfont\bfseries
+    XÂY DỰNG HỆ THỐNG\\
+    SINH CHÚ THÍCH ẢNH TIẾNG VIỆT\par}
+  \vspace{2mm}
+  {\large\color{Muted}Vietnamese Image Captioning\par}
+  \vspace{6mm}
+  {\bfseries\insertauthor\par } 
+\end{frame}
+
+% 2 — 0:35
+\begin{frame}[t]{Bài toán và động lực}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.52\textwidth}
+      \BlockTitle{Sinh chú thích từ ảnh}
+      \begin{Points}
+        \item Đầu vào: một bức ảnh.
+        \item Đầu ra: một câu tiếng Việt mô tả ảnh.
+      \end{Points}
+      \vspace{3mm}
+      \BlockTitle{Động lực}
+      \begin{Points}
+        \item Hỗ trợ biên tập nội dung có ảnh.
+        \item Khảo sát cách các kiến trúc diễn đạt cùng một cảnh.
+      \end{Points}
+    \end{column}
+    \begin{column}{.44\textwidth}
+      \ImageSlot{images/sample_input.jpg}{39mm}{Ảnh đầu vào}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 3 — 0:35
+\begin{frame}[t]{Mục tiêu dự án}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \BlockTitle{Nghiên cứu}
+      \begin{Points}
+        \item Xây dựng bốn kiến trúc sinh chú thích tiếng Việt.
+        \item Đánh giá cuối bằng BLEU và CIDEr trên tập kiểm thử KTVIC.
+        \item So sánh chú thích trên cùng một ảnh.
+      \end{Points}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \BlockTitle{Ứng dụng}
+      \begin{Points}
+        \item Tích hợp tải ảnh, chọn mô hình và so sánh kết quả.
+        \item Hỗ trợ biên tập, viết lại, tạo hashtag và xuất nội dung.
+      \end{Points}
+    \end{column}
+  \end{columns}
+  \vspace{4mm}
+  \begin{PanelBox}
+    \textbf{Đầu ra của dự án}\quad Mô hình sinh chú thích và ứng dụng web biên tập.
+  \end{PanelBox}
+\end{frame}
+
+% 4 — 0:45
+\begin{frame}[t]{Dữ liệu và tiền xử lý}
+  \begin{PanelBox}
+    \textbf{KTVIC}\quad 3\,390 ảnh huấn luyện, 377 ảnh xác thực và 558 ảnh kiểm thử.
+    Mỗi ảnh có năm chú thích tiếng Việt.
+  \end{PanelBox}
+  \vspace{4mm}
+  \Pipeline{Chuẩn hóa}{Làm sạch và chuẩn hóa Unicode NFC.}
+           {Chia dữ liệu}{Tách tập xác thực từ nguồn huấn luyện và giữ tập kiểm thử gốc.}
+           {Chuẩn bị đầu vào}{Xây từ điển và tính trước đặc trưng ảnh.}
+  \vspace{4mm}
+  Từ điển xây từ tập huấn luyện với các token BOS, EOS, PAD và UNK.
+\end{frame}
+
+% 5 — 0:45
+% 5 — 0:45
+\begin{frame}[t]{Kiến trúc hệ thống}
+  \noindent
+  \begin{tikzpicture}[
+      x=1mm,y=1mm,
+      box/.style={draw=Rule,fill=Panel,rounded corners=.8mm,
+        text width=36mm,minimum height=24mm,inner sep=2mm,
+        align=left,font=\small,anchor=north west},
+      post/.style={draw=Teal,fill=TealTint,rounded corners=.8mm,
+        text width=138mm,minimum height=17mm,inner sep=2mm,
+        align=left,font=\small,anchor=north west},
+      edge/.style={-{Stealth[length=2mm]},draw=Primary,line width=.6pt},
+      lane/.style={font=\small,text=Muted,anchor=north west,inner sep=0pt}]
+    \node[lane] at (0,0) {Suy luận: nhánh dùng để đo BLEU và CIDEr};
+    \node[box] (ui)  at (0,-6)   {\textcolor{Primary}{\textbf{Giao diện web}}\\[.5mm]
+      Tải ảnh, chọn mô hình, biên tập chú thích.};
+    \node[box] (api) at (51,-6)  {\textcolor{Primary}{\textbf{FastAPI}}\\[.5mm]
+      Kiểm tra ảnh, chọn mô hình theo yêu cầu.};
+    \node[box] (mod) at (102,-6) {\textcolor{Primary}{\textbf{Bốn mô hình PyTorch}}\\[.5mm]
+      LSTM, Attention LSTM, Transformer, CLIP và BARTpho.};
+    \node[post] (pp) at (0,-40) {\textcolor{Teal}{\textbf{Hậu xử lý, không tính vào điểm đánh giá}}\\[.5mm]
+      Hashtag theo từ khóa (mặc định). Gemini viết lại chú thích và tạo hashtag khi có API key.};
+    \draw[edge] (ui.east) -- (api.west);
+    \draw[edge] (api.east) -- (mod.west);
+    \draw[edge] (mod.south) -- node[left=1.5mm,font=\small,text=Muted]{chú thích gốc} (mod.south |- pp.north);
+    \draw[edge] (ui.south |- pp.north) -- node[right=1.5mm,font=\small,text=Muted]{kết quả} (ui.south);
+  \end{tikzpicture}
+\end{frame}
+
+% 6 — 0:45
+\begin{frame}[t]{CNN + LSTM}
+  \Pipeline{Ảnh}{Đưa ảnh vào bộ mã hóa.}
+           {ResNet50}{Trích xuất vector đặc trưng ảnh.}
+           {LSTM}{Sinh chú thích theo từng bước.}
+  \vspace{3mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.49\textwidth}
+      \BlockTitle{Cấu hình bộ giải mã}
+      \begin{tabularx}{\linewidth}{@{}Xr@{}}
+        \toprule
+        Chiều nhúng & 256 \\
+        Chiều ẩn & 512 \\
+        Số lớp & 1 \\
+        Dropout & 0.3 \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{.47\textwidth}
+      \begin{PanelBox}
+        \BlockTitle{Mất mát xác thực thấp nhất}
+        % Giá trị đầy đủ là 1.8198297068420184.
+        {\Large\bfseries 1.8198}\par
+        Checkpoint được chọn ở epoch thứ 12 trên tập xác thực.
+      \end{PanelBox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 7 — 0:35
+\begin{frame}[t]{CNN + Attention LSTM}
+  \Pipeline{ResNet50}{Trích xuất vector đặc trưng từng vùng.}
+           {Chú ý cộng}{Tính điểm vùng từ trạng thái ẩn.}
+           {LSTM}{Kết hợp ngữ cảnh ảnh với token trước đó.}
+  \vspace{3mm}
+  \begin{PanelBox}
+    \BlockTitle{Ngữ cảnh ảnh tại bước \(t\)}
+    \[
+      \alpha_{t,i}=\operatorname{softmax}_{i}(e_{t,i}),
+      \qquad
+      \mathbf{z}_t=\sum_{i=1}^{L}\alpha_{t,i}\mathbf{a}_i .
+    \]
+    \(\mathbf{a}_i\) là đặc trưng vùng \(i\).
+    \(\alpha_{t,i}\) là trọng số của vùng đó tại bước \(t\).
+  \end{PanelBox}
+  \SlideNote{Cơ chế chú ý theo vùng trong sinh chú thích ảnh. \href{https://proceedings.mlr.press/v37/xuc15.html}{Xu và cộng sự, 2015}.}
+\end{frame}
+
+% 8 — 0:35
+\begin{frame}[t]{CNN + Transformer}
+  \Pipeline{ResNet50}{Mã hóa các vùng ảnh.}
+           {Transformer Decoder}{Kết hợp đặc trưng ảnh với chuỗi đang sinh.}
+           {Chú thích}{Dự đoán token tiếp theo.}
+  \vspace{4mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \BlockTitle{Tự chú ý có mặt nạ}
+      Liên kết các token đã sinh trong tiền tố.
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \BlockTitle{Chú ý chéo}
+      Đưa thông tin từ các vùng ảnh vào bộ giải mã.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 9 — 0:40
+\begin{frame}[t]{CLIP + BARTpho và tinh chỉnh SCST}
+  \Pipeline{CLIP}{Mã hóa ảnh thành chuỗi đặc trưng.}
+           {BARTpho}{Sinh chú thích tiếng Việt từ đặc trưng ảnh.}
+           {SCST}{Tinh chỉnh bộ giải mã bằng thưởng CIDEr.}
+  \vspace{3mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.53\textwidth}
+      \BlockTitle{Tín hiệu cập nhật}
+      \[
+        A_i=r_i-\frac{1}{K-1}\sum_{j\ne i}r_j .
+      \]
+      \(r_i\) là điểm thưởng của mẫu \(i\).
+      Mốc so sánh là trung bình điểm thưởng của các mẫu còn lại.
+    \end{column}
+    \begin{column}{.43\textwidth}
+      \begin{PanelBox}
+        \BlockTitle{CIDEr trên tập kiểm thử}
+        {\large\bfseries 1.1364 \(\rightarrow\) \textcolor{Teal}{1.3244}}\par
+        Trước và sau SCST trên cùng 558 ảnh.
+      \end{PanelBox}
+    \end{column}
+  \end{columns}
+  \SlideNote{Biến thể SCST trong dự án. \href{https://arxiv.org/abs/1612.00563}{Rennie và cộng sự, 2017}.}
+\end{frame}
+
+% 10 — 0:50
+\begin{frame}[t]{Quy trình huấn luyện và đánh giá}
+  \begin{Points}
+    \item Dùng tập xác thực để chọn checkpoint và tập kiểm thử KTVIC để báo cáo kết quả cuối.
+    \item Chấm một chú thích sinh ra với năm câu tham chiếu cho mỗi ảnh trong 558 ảnh kiểm thử.
+    \item CNN dùng greedy, tối đa 40 token mới và lô mặc định 8 ảnh. CLIP + BARTpho dùng beam size 4.
+  \end{Points}
+  \vspace{2mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \BlockTitle{BLEU}
+      \[
+        \mathrm{BLEU}_N=\mathrm{BP}
+        \exp\!\left(\sum_{n=1}^{N} w_n\log p_n\right).
+      \]
+      \(p_n\) là độ chính xác \(n\)-gram đã hiệu chỉnh.
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \BlockTitle{CIDEr}
+      \[
+        s_n(c,R)=\frac{1}{|R|}\sum_{r\in R}
+        \cos\bigl(g_n(c),g_n(r)\bigr).
+      \]
+      \(g_n\) là vector TF-IDF, \(R\) là tập chú thích tham chiếu.
+    \end{column}
+  \end{columns}
+  \SlideNote{Dạng cơ sở của các thước đo. \href{https://aclanthology.org/P02-1040/}{Papineni và cộng sự, 2002} · \href{https://arxiv.org/abs/1411.5726}{Vedantam và cộng sự, 2015}.}
+\end{frame}
+
+% 11 — 1:05
+\begin{frame}[t]{Kết quả thực nghiệm trên tập kiểm thử KTVIC}
+  \vspace{0mm}
+  {\normalsize
+  \setlength{\tabcolsep}{7pt}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xrrrrr@{}}
+    \toprule
+    \textbf{Mô hình} & \textbf{BLEU-1} & \textbf{BLEU-2} & \textbf{BLEU-3} & \textbf{BLEU-4} & \textbf{CIDEr} \\
+    \midrule
+    CNN + LSTM & 0.6544 & \textbf{0.5108} & \textbf{0.3884} & \textbf{0.3017} & \textbf{0.8051} \\
+    CNN + Attention LSTM & 0.6494 & 0.5027 & 0.3775 & 0.2851 & 0.7855 \\
+    CNN + Transformer & \textbf{0.6549} & 0.5009 & 0.3711 & 0.2784 & 0.7822 \\
+    \midrule
+    \rowcolor{Teal!10}
+    \textbf{CLIP + BARTpho + SCST} & \Best{0.7446} & \Best{0.6113} & \Best{0.4915} & \Best{0.3961} & \Best{1.3244} \\
+    \bottomrule
+  \end{tabularx}
+  }
+
+  \vspace{1mm}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \begin{PanelBox}
+        \BlockTitle{Thiết lập đánh giá}
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
+          \item 558 ảnh kiểm thử KTVIC.
+          \item CNN: greedy; CLIP + BARTpho: beam 4.
+        \end{itemize}
+      \end{PanelBox}
+    \end{column}
+
+    \begin{column}{.48\textwidth}
+      \begin{PanelBox}
+        \BlockTitle{Phân tích kết quả}
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
+          \item Ba mô hình CNN tương đương nhau.
+          \item Đề xuất: \textbf{+0.5193 CIDEr} (+64.5\%).
+        \end{itemize}
+      \end{PanelBox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 12 — 0:50
+\begin{frame}[t]{Phân tích độ khác biệt chú thích}
+  \noindent Mức trùng khớp nguyên văn giữa các mô hình CNN trên 558 ảnh kiểm thử.\par
+  \vspace{3mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \MatchCard{5.56\%}{31/558}{LSTM và Attention LSTM}
+      \vspace{2mm}
+      \MatchCard{3.76\%}{21/558}{Attention LSTM và Transformer}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \MatchCard{5.73\%}{32/558}{LSTM và Transformer}
+      \vspace{2mm}
+      \MatchCard{1.61\%}{9/558}{Cả ba mô hình}
+    \end{column}
+  \end{columns}
+  \vspace{3mm}
+\end{frame}
+
+% 13 — 0:55
+\begin{frame}[t]{Ứng dụng web}
+  \BlockTitle{Quy trình sử dụng}
+  \begin{Points}
+    \item Chọn mô hình hoặc đối chiếu cả bốn.
+    \item Biên tập, viết lại và tạo hashtag.
+    \item Xem trước, sao chép hoặc tải nội dung.
+  \end{Points}
+  \vspace{3mm}
+  \begin{PanelBox}
+    \textbf{Ảnh}\enspace JPG, PNG hoặc WEBP, tối đa 20 MB và 25 megapixel.\par
+    \textbf{Máy chủ}\enspace Python, FastAPI, PyTorch
+    \qquad \textbf{Giao diện}\enspace HTML, CSS, JavaScript.\par
+  \end{PanelBox}
+\end{frame}
+
+% 14 — 0:35
+\begin{frame}[t]{Hạn chế}
+  \vspace{2mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \BlockTitle{Thực nghiệm}
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item Dữ liệu nhỏ; ba mô hình CNN chênh nhau trong ngưỡng nhiễu.
+        \item Chỉ dùng chỉ số tự động (BLEU, CIDEr), phụ thuộc số lượng chú thích tham chiếu; chưa có đánh giá thủ công.
+        \item Chưa tách riêng đóng góp của CLIP, BARTpho và SCST (ablation).
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{.48\textwidth}
+      \BlockTitle{Vận hành}
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item CLIP + BARTpho cần nhiều bộ nhớ GPU và suy luận chậm hơn nhóm CNN.
+        \item Sinh caption theo phong cách và hashtag bằng LLM phụ thuộc API ngoài: khóa API, kết nối mạng, giới hạn yêu cầu, chi phí và dữ liệu gửi ra dịch vụ bên ngoài.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 15 — 0:40
+\begin{frame}[t]{Hướng phát triển}
+  \vspace{2mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \BlockTitle{Mô hình và đánh giá}
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item Mở rộng dữ liệu kết hợp UIT-ViIC, COCO dịch sang tiếng Việt.
+        \item Làm ablation và chạy nhiều seed; bổ sung đánh giá thủ công.
+        \item Mở khóa tinh chỉnh các lớp cuối của CLIP (hiện đang đóng băng).
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{.48\textwidth}
+      \BlockTitle{Suy luận và triển khai}
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item Giảm bộ nhớ và độ trễ: FP16/lượng tử hóa, lưu đệm mô hình.
+        \item Tự động chuyển sang chế độ ngoại tuyến (caption và hashtag theo từ khóa) khi API lỗi hoặc hết hạn mức.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 16 — 0:30
+\begin{frame}[c]{Kết luận}
+  \begin{Points}
+    \item \textbf{Đã làm:} bốn kiến trúc sinh chú thích tiếng Việt trên KTVIC,
+      tích hợp vào một ứng dụng web có biên tập và so sánh.
+    \item \textbf{Phát hiện chính:} ba mô hình CNN cho kết quả tương đương
+      (CIDEr 0.78--0.81); mô hình tiền huấn luyện CLIP + BARTpho + SCST đạt
+      CIDEr 1.3244, trong đó SCST nâng từ 1.1364.
+    \item \textbf{Còn thiếu:} ablation, nhiều seed và đánh giá thủ công
+      để khẳng định đóng góp của từng thành phần.
+  \end{Points}
+  \vspace{5mm}
+  {\large\bfseries\color{Primary}Cảm ơn quý thầy cô và các bạn đã lắng nghe.\par}
+\end{frame}
+\end{document}

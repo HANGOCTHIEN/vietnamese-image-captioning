@@ -1,7 +1,6 @@
 """Evaluate checkpoint đã huấn luyện; test chỉ khi được chỉ định rõ."""
 from __future__ import annotations
 import argparse
-import hashlib
 import json
 import sys
 import time
@@ -20,7 +19,7 @@ from image_captioning.engine.vocab import load_vocab
 from image_captioning.models.cnn_encoder import CNNEncoder
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Đánh giá KTVIC multi-reference với checkpoint")
     p.add_argument("--model", choices=["lstm", "attention_lstm", "transformer"], default="lstm")
     p.add_argument("--split", choices=["val", "test"], default="val")
@@ -30,9 +29,16 @@ def main() -> None:
     p.add_argument("--max-new-tokens", type=int, default=40)
     p.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
     p.add_argument("--output-prefix", default=None, help="Prefix mới cho một evaluation run")
-    args = p.parse_args()
+    args = p.parse_args(argv)
     if args.split == "test" and not args.allow_test:
         p.error("--split test cần --allow-test rõ ràng; không dùng test trong development")
+    output_prefix = args.output_prefix or f"{args.model}_{args.split}"
+    if any(c in output_prefix for c in ("/", "\\", "..")):
+        raise ValueError("--output-prefix không được chứa đường dẫn")
+    pred_path = repo_path(Path("results/predictions") / f"{output_prefix}.jsonl")
+    score_path = repo_path(Path("results/metrics") / f"{output_prefix}.json")
+    if pred_path.exists() or score_path.exists():
+        raise FileExistsError("Output của run đã tồn tại; dùng --output-prefix mới để tránh ghi đè")
     device = select_device(args.device)
     checkpoint_path = repo_path(args.checkpoint)
     checkpoint = read_checkpoint(checkpoint_path, device)
@@ -90,11 +96,6 @@ def main() -> None:
                 lines.append({"image_id": ident, "model": args.model, "caption": result["caption"],
                               "token_ids": result["token_ids"], "inference_time_ms_batch_per_image": elapsed_ms / len(generated)})
     scores = score_predictions(preds, refs, vocab)
-    output_prefix = args.output_prefix or f"{args.model}_{args.split}"
-    if any(c in output_prefix for c in ("/", "\\", "..")):
-        raise ValueError("--output-prefix không được chứa đường dẫn")
-    pred_path = repo_path(Path("results/predictions") / f"{output_prefix}.jsonl")
-    score_path = repo_path(Path("results/metrics") / f"{output_prefix}.json")
     if pred_path.exists() or score_path.exists():
         raise FileExistsError("Output của run đã tồn tại; dùng --output-prefix mới để tránh ghi đè")
     pred_path.parent.mkdir(parents=True, exist_ok=True)
