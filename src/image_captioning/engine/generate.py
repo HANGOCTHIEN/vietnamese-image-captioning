@@ -23,7 +23,7 @@ def generate_batch(model, images: Tensor, vocab: Vocab, max_new_tokens: int = 40
         scores[:, vocab.bos_id] = -float("inf")
         scores[:, vocab.pad_id] = -float("inf")
         next_ids = scores.argmax(dim=-1)
-        # Chỉ dùng EOS làm filler sau khi mẫu đã kết thúc.
+
         next_ids = torch.where(ended, torch.full_like(next_ids, vocab.eos_id), next_ids)
         for i, token in enumerate(next_ids.tolist()):
             if not bool(ended[i]):

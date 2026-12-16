@@ -9,15 +9,15 @@ class ClipBartpho(nn.Module):
         super().__init__()
         self.bart = MBartForConditionalGeneration.from_pretrained(bart_name)
         d_model = self.bart.config.d_model
-        self.ln = nn.LayerNorm(clip_dim)          # đặc trưng lớp áp chót chưa qua LayerNorm
+        self.ln = nn.LayerNorm(clip_dim)
         self.proj = nn.Linear(clip_dim, d_model)
 
     def encode_image(self, feats):
-        return self.proj(self.ln(feats.float()))  # [B, 197, d_model]
+        return self.proj(self.ln(feats.float()))
 
     def forward(self, feats, labels=None):
         vis = self.encode_image(feats)
-        # Bỏ qua encoder của BART: decoder cross-attend thẳng vào token ảnh
+
         return self.bart(
             encoder_outputs=BaseModelOutput(last_hidden_state=vis),
             labels=labels,
@@ -38,7 +38,7 @@ class ClipBartpho(nn.Module):
                 for p in layer.encoder_attn_layer_norm.parameters():
                     p.requires_grad = True
         else:
-            for p in dec.parameters():  # gồm cả embedding dùng chung với lm_head
+            for p in dec.parameters():
                 p.requires_grad = True
 
     @torch.no_grad()

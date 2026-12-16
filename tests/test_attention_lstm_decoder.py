@@ -17,9 +17,9 @@ from image_captioning.models.caption_model import CaptionModel
 from image_captioning.models.cnn_encoder import CNNEncoder
 
 
-# ==============================================================================
-# 1. KIỂM THỬ ĐỒNG BỘ TOKEN ĐẶC BIỆT & BAHADANAU ATTENTION
-# ==============================================================================
+
+
+
 
 
 def test_special_tokens_synced_with_tokenizer():
@@ -63,18 +63,18 @@ def test_bahdanau_attention_shapes_distribution_and_grad():
     assert decoder_hidden.grad is not None
 
 
-# ==============================================================================
-# 2. KIỂM THỬ KIẾN TRÚC DECODER & CÁC CẤU HÌNH ABLATION
-# ==============================================================================
+
+
+
 
 
 @pytest.mark.parametrize(
     "use_attention,use_deep_output",
     [
-        (False, False),  # Baseline CNN + LSTM (không Attention)
-        (True, False),   # CNN + Bahdanau Attention LSTM
-        (True, True),    # CNN + Attention LSTM + Deep Output
-        (False, True),   # CNN + LSTM + Deep Output
+        (False, False),
+        (True, False),
+        (True, True),
+        (False, True),
     ],
 )
 def test_decoder_ablation_configs_forward_and_backward(
@@ -134,9 +134,9 @@ def test_decoder_yaml_alias_kwargs():
     assert decoder.decoder_dim == 256
 
 
-# ==============================================================================
-# 3. KIỂM THỬ GREEDY SEARCH, BEAM SEARCH & TRẠNG THÁI SUBMODULE
-# ==============================================================================
+
+
+
 
 
 def test_generate_greedy_disables_dropout_and_preserves_submodule_states():
@@ -184,21 +184,21 @@ def test_beam_search_output_and_edge_cases():
     assert alphas.shape == (len(seq), 49)
     assert decoder.training is True
 
-    # Trường hợp max_len = 1
+
     seq_short, alphas_short = decoder.generate_beam_search(
         spatial_single, beam_size=3, max_len=1
     )
     assert len(seq_short) <= 1
     assert alphas_short.shape == (len(seq_short), 49)
 
-    # Kiểm tra lỗi batch_size != 1
+
     with pytest.raises(ValueError, match="batch_size=1"):
         decoder.generate_beam_search(torch.randn(2, 49, 2048), beam_size=3)
 
 
-# ==============================================================================
-# 4. KIỂM THỬ TÍCH HỢP VỚI KTVICDataset & CaptionModel
-# ==============================================================================
+
+
+
 
 
 @pytest.fixture
@@ -296,7 +296,7 @@ def test_full_ktvic_pipeline_integration(ktvic_mock_workspace):
     assert all(p.grad is None for p in encoder.backbone.parameters())
     assert decoder.fc.weight.grad is not None
 
-    # Kiểm tra suy luận qua spatial features
+
     _, spatial_feats = encoder(batch["images"])
     sampled_ids, greedy_alphas = decoder.generate_greedy(spatial_feats, max_len=12)
     assert sampled_ids.shape[0] == 2

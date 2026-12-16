@@ -1,5 +1,3 @@
-"""Unit tests tương thích pytest/unittest, chỉ tạo dữ liệu nhỏ trong thư mục tạm."""
-
 from __future__ import annotations
 
 import importlib.util
@@ -71,7 +69,7 @@ class KTVICFixture(unittest.TestCase):
 
 
 class PipelineTests(KTVICFixture):
-    """Các test dữ liệu được pytest tự động thu thập qua unittest integration."""
+
 
     def test_01_json_parsing(self) -> None:
         rows = load_annotations(self.raw / "ktvic-train_data.json", "train")
@@ -209,7 +207,7 @@ class PipelineTests(KTVICFixture):
         self.assertTrue(all("Nội_dung" not in caption for row in rows for caption in row["captions"]))
 
     def test_cross_split_byte_duplicates_exclude_train_preserve_test(self) -> None:
-        # Cùng bytes nhưng khác ID/filename phải được phát hiện và lọc từ train.
+
         train_zip = self.raw / "ktvic-train-images.zip"
         with zipfile.ZipFile(train_zip) as archive:
             image_bytes = archive.read("prefix-khac-train/00000000001.PNG")

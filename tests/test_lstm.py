@@ -1,5 +1,3 @@
-"""Kiểm thử LSTM E0 bằng tensor nhỏ, không training hoặc tải pretrained weights."""
-
 from pathlib import Path
 
 import pytest
@@ -11,7 +9,6 @@ from image_captioning.models.lstm_decoder import LSTMDecoder
 
 @pytest.fixture(scope="module", autouse=True)
 def cpu_threads():
-    """Giới hạn threads cho phép toán nhỏ, khôi phục cấu hình khi xong module."""
     previous = torch.get_num_threads()
     torch.set_num_threads(2)
     yield
@@ -20,7 +17,6 @@ def cpu_threads():
 
 @pytest.fixture(autouse=True)
 def random_state():
-    """Seed do test quản lý, không yêu cầu model tự thay đổi RNG toàn cục."""
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(42)
         yield
@@ -28,7 +24,6 @@ def random_state():
 
 @pytest.fixture
 def decoder() -> LSTMDecoder:
-    """Cấu hình CPU nhỏ theo hợp đồng encoder, vocabulary giả gồm 100 ID."""
     return LSTMDecoder(
         vocab_size=100, encoder_dim=2048, embedding_dim=32,
         hidden_dim=64, num_layers=1, dropout=.1, pad_token_id=0,
@@ -90,7 +85,7 @@ def test_image_conditioning_uses_independent_hidden_and_cell() -> None:
     assert hidden[:, 1].gt(0).all() and cell[:, 1].eq(0).all()
     assert hidden[:, 2].eq(0).all() and cell[:, 2].gt(0).all()
     logits = model(features, torch.ones(3, 2, dtype=torch.long))
-    # Các weights dương cố định làm thay đổi đầu ra theo từng loại initial state.
+
     assert logits[1, 0].gt(logits[0, 0]).all()
     assert logits[2, 0].gt(logits[0, 0]).all()
 

@@ -7,5 +7,3 @@ decoder:
   num_layers: 4
   dim_feedforward: 2048
   dropout: 0.1
-# Module hiện tại được đặt tên tranformer_decoder.py (thiếu chữ s).
-# Factory hỗ trợ cả hai spelling và kiểm tra constructor tại runtime.

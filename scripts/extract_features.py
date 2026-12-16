@@ -1,4 +1,3 @@
-"""Trích xuất trước global và spatial features từ CNNEncoder để tăng tốc training."""
 from __future__ import annotations
 import argparse
 from pathlib import Path
@@ -11,7 +10,6 @@ from image_captioning.models.cnn_encoder import CNNEncoder
 @torch.inference_mode()
 def extract_split(jsonl_path: str, out_dir: Path, device: torch.device, batch_size: int = 64, num_workers: int = 4):
     out_dir.mkdir(parents=True, exist_ok=True)
-    # Dùng mode='image' để mỗi ảnh chỉ chạy qua ResNet đúng 1 lần duy nhất
     dataset = KTVICDataset(jsonl_path=jsonl_path, mode="image")
     loader = DataLoader(
         dataset, batch_size=batch_size, shuffle=False,
@@ -26,8 +24,6 @@ def extract_split(jsonl_path: str, out_dir: Path, device: torch.device, batch_si
 
         with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")):
             global_feats, spatial_feats = encoder(images)
-
-        # Lưu dưới dạng float16 để giảm 50% dung lượng ổ cứng và tăng tốc độ đọc I/O
         global_feats = global_feats.half().cpu()
         spatial_feats = spatial_feats.half().cpu()
 

@@ -28,8 +28,8 @@ def test_empty_caption():
 
 def test_unicode_nfc_vs_nfd():
     tokenizer = VietnameseTokenizer(mode="syllable")
-    nfc_text = "hòa bình"               # Dựng sẵn (1 ký tự)
-    nfd_text = "ho\u0300a bi\u0300nh"   # Tổ hợp (2 ký tự)
+    nfc_text = "hòa bình"
+    nfd_text = "ho\u0300a bi\u0300nh"
     assert tokenizer.tokenize(nfc_text) == tokenizer.tokenize(nfd_text)
 
 

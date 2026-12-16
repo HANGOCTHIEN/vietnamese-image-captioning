@@ -16,14 +16,14 @@ from torch.utils.data import Subset
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]  # project root: chứa src/, data/, scripts/
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "src"))
 
-# >>> Sửa đường dẫn package ở 4 dòng import này nếu project của bạn đặt khác <<<
-from image_captioning.data.dataset import KTVICDataset, create_dataloader  # noqa: E402
-from image_captioning.data.tokenizer_vi import VietnameseTokenizer  # noqa: E402
-from image_captioning.models.cnn_encoder import CNNEncoder  # noqa: E402
-from image_captioning.models.transformer_decoder import TransformerCaptionDecoder  # noqa: E402
+
+from image_captioning.data.dataset import KTVICDataset, create_dataloader
+from image_captioning.data.tokenizer_vi import VietnameseTokenizer
+from image_captioning.models.cnn_encoder import CNNEncoder
+from image_captioning.models.transformer_decoder import TransformerCaptionDecoder
 
 _PUNCT = re.compile(r"[^\w\s]", re.UNICODE)
 
@@ -50,7 +50,7 @@ def load_model(ckpt_path, vocab_path, device):
     return encoder, decoder, tok
 
 
-# ---------- sinh caption ----------
+
 @torch.no_grad()
 def generate_captions(encoder, decoder, tok, loader, device, beam_size=3, max_len=30):
     """Trả (hyps, refs) theo image_id. beam_size=1 dùng greedy theo batch (nhanh hơn)."""
@@ -76,7 +76,7 @@ def generate_captions(encoder, decoder, tok, loader, device, beam_size=3, max_le
     return hyps, refs
 
 
-# ---------- tính điểm ----------
+
 def normalize_for_metric(text, tok, lowercase=True, strip_punct=True):
     """Chuẩn hóa trước khi tính điểm.
 
@@ -99,7 +99,7 @@ def compute_metrics(refs, hyps, tok, lowercase=True, strip_punct=True):
     except ImportError as e:
         raise SystemExit("Thiếu thư viện: chạy `pip install pycocoevalcap`") from e
 
-    norm = lambda s: normalize_for_metric(s, tok, lowercase, strip_punct)  # noqa: E731
+    norm = lambda s: normalize_for_metric(s, tok, lowercase, strip_punct)
     gts = {k: [norm(c) for c in refs[k]] for k in hyps}
     res = {k: [norm(hyps[k])] for k in hyps}
 

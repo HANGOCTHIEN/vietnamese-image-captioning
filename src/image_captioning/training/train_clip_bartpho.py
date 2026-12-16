@@ -18,7 +18,7 @@ def norm(s):
     return " ".join(s.lower().strip().split())
 
 
-# ---------------- CIDEr-D (IDF tính trên toàn tập train) ----------------
+
 def _ngrams(words, n=4):
     c = Counter()
     for k in range(1, n + 1):
@@ -69,7 +69,7 @@ class CiderD:
         return total / self.n / len(self.ref[key]) * 10.0
 
 
-# ---------------- Đánh giá trên val (CIDEr + BLEU-4 chuẩn) ----------------
+
 @torch.no_grad()
 def evaluate(model, ds, tok, device, use_cuda, beams=3, bs=32):
     model.eval()
@@ -113,7 +113,7 @@ def main():
     model = ClipBartpho(bart_name)
     model.load_state_dict(ckpt["model"])
     model.to(device)
-    model.set_stage("full")  # mở toàn bộ tham số, nhưng learning rate rất nhỏ
+    model.set_stage("full")
 
     tr = ClipCaptionDataset(root / "data/processed/train.jsonl", root / "data/clip_features/train.pt")
     va = ClipCaptionDataset(root / "data/processed/val.jsonl", root / "data/clip_features/val.pt")
@@ -136,7 +136,7 @@ def main():
     saved, bad = False, 0
 
     for epoch in range(1, args.epochs + 1):
-        model.eval()  # tắt dropout để chính sách lúc sinh mẫu và lúc tính log-prob giống nhau
+        model.eval()
         perm = torch.randperm(n_train).tolist()
         sum_r, cnt = 0.0, 0
         pbar = tqdm(range(0, n_train, B), desc=f"SCST epoch {epoch}")
@@ -146,8 +146,8 @@ def main():
             feats = ds_feats = tr.features[ids].to(device)
 
             with torch.autocast("cuda", dtype=torch.bfloat16, enabled=use_cuda):
-                vis = model.encode_image(feats)                 # có gradient
-                vis_rep = vis.repeat_interleave(K, dim=0)       # [nb*K, 197, d]
+                vis = model.encode_image(feats)
+                vis_rep = vis.repeat_interleave(K, dim=0)
                 with torch.no_grad():
                     seqs = model.bart.generate(
                         encoder_outputs=BaseModelOutput(last_hidden_state=vis_rep.detach()),
@@ -162,15 +162,15 @@ def main():
                 ).logits
 
             logp = torch.log_softmax(logits.float(), dim=-1)
-            logp = logp.gather(-1, target.unsqueeze(-1)).squeeze(-1)  # [nb*K, T-1]
+            logp = logp.gather(-1, target.unsqueeze(-1)).squeeze(-1)
             mask = (target != pad_id).float()
 
             hyps = tok.batch_decode(seqs, skip_special_tokens=True)
             rewards = torch.tensor(
                 [[cider.score(ids[b], norm(hyps[b * K + k])) for k in range(K)] for b in range(nb)],
                 device=device, dtype=torch.float32,
-            )                                                          # [nb, K]
-            baseline = (rewards.sum(1, keepdim=True) - rewards) / (K - 1)  # trung bình K-1 câu còn lại
+            )
+            baseline = (rewards.sum(1, keepdim=True) - rewards) / (K - 1)
             adv = (rewards - baseline).reshape(-1, 1)
 
             loss = -(adv * logp * mask).sum() / mask.sum().clamp(min=1.0)

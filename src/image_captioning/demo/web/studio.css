@@ -2,7 +2,7 @@
 
 .upload-cta{background:var(--accent);color:white;border-radius:8px;min-height:48px;padding:8px 24px;display:inline-flex;align-items:center;font-weight:650;transition:transform .2s,background .2s,box-shadow .2s}.dropzone:hover .upload-cta{background:var(--accent-dark);transform:translateY(-2px);box-shadow:0 8px 16px #0f172a12}.dropzone:has(input:disabled){cursor:wait}.dropzone:has(input:disabled) .upload-cta{opacity:.52}
 
-/* v2: sticky preview, image state, and modal Model Lab. */
+
 .preview-column{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior-y:auto;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent;border-radius:var(--radius)}
 .image-source{border-radius:12px;min-width:0}.image-source.drag{outline:2px solid var(--accent);outline-offset:4px;background:var(--soft)}
 .image-source .dropzone{cursor:default}.image-source .upload-cta{cursor:pointer}.image-source .dropzone:hover .upload-cta:not(:hover){transform:none;box-shadow:none}

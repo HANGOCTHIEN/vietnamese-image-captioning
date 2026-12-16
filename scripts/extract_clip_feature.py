@@ -1,8 +1,6 @@
-"""Trích đặc trưng CLIP ViT (lớp áp chót) cho từng split và lưu cache."""
 import argparse
 import json
 from pathlib import Path
-
 import torch
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
@@ -51,7 +49,7 @@ def extract_split(split, args, model, processor, device, dtype):
     all_ids, all_feats = [], []
     for pixels, ids in tqdm(loader, desc=split):
         out = model(pixel_values=pixels.to(device, dtype), output_hidden_states=True)
-        feats = out.hidden_states[-2]  # lớp áp chót: [B, 197, 768] với ViT-B/16
+        feats = out.hidden_states[-2]
         all_feats.append(feats.cpu().to(torch.float16))
         all_ids.extend(ids.tolist())
 
@@ -60,7 +58,7 @@ def extract_split(split, args, model, processor, device, dtype):
     torch.save(
         {
             "image_ids": all_ids,
-            "features": torch.cat(all_feats),  # [N, 197, 768], fp16
+            "features": torch.cat(all_feats),
             "clip_model": args.clip_model,
         },
         out_dir / f"{split}.pt",
@@ -90,5 +88,5 @@ def main():
         extract_split(split, args, model, processor, device, dtype)
 
 
-if __name__ == "__main__":  # bắt buộc trên Windows khi num_workers > 0
+if __name__ == "__main__":
     main()

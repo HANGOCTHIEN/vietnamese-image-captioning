@@ -21,11 +21,11 @@ class SpecialTokens:
     EOS_TOKEN: str = VietnameseTokenizer.special_tokens["eos"]
     UNK_TOKEN: str = VietnameseTokenizer.special_tokens["unk"]
 
-    PAD_IDX: int = VietnameseTokenizer.pad_id   # 0
-    BOS_IDX: int = VietnameseTokenizer.bos_id   # 1
-    SOS_IDX: int = VietnameseTokenizer.bos_id   # 1
-    EOS_IDX: int = VietnameseTokenizer.eos_id   # 2
-    UNK_IDX: int = VietnameseTokenizer.unk_id   # 3
+    PAD_IDX: int = VietnameseTokenizer.pad_id
+    BOS_IDX: int = VietnameseTokenizer.bos_id
+    SOS_IDX: int = VietnameseTokenizer.bos_id
+    EOS_IDX: int = VietnameseTokenizer.eos_id
+    UNK_IDX: int = VietnameseTokenizer.unk_id
 
 
 @contextmanager
@@ -61,12 +61,12 @@ class BahdanauAttention(nn.Module):
         spatial_features: torch.Tensor,
         decoder_hidden: torch.Tensor,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        att1 = self.encoder_att(spatial_features)                   # [B, num_pixels, attention_dim]
-        att2 = self.decoder_att(decoder_hidden).unsqueeze(1)        # [B, 1, attention_dim]
-        scores = self.full_att(self.tanh(att1 + att2)).squeeze(2)   # [B, num_pixels]
+        att1 = self.encoder_att(spatial_features)
+        att2 = self.decoder_att(decoder_hidden).unsqueeze(1)
+        scores = self.full_att(self.tanh(att1 + att2)).squeeze(2)
 
-        alpha = self.softmax(scores)                                # [B, num_pixels]
-        context = (spatial_features * alpha.unsqueeze(2)).sum(dim=1)  # [B, encoder_dim]
+        alpha = self.softmax(scores)
+        context = (spatial_features * alpha.unsqueeze(2)).sum(dim=1)
         return context, alpha
 
 
@@ -81,9 +81,9 @@ class AttentionLSTMDecoder(nn.Module):
         self,
         vocab_size: int,
         embed_dim: int = 256,
-        embedding_dim: int | None = None,  # Alias phòng trường hợp config YAML dùng tên embedding_dim
+        embedding_dim: int | None = None,
         decoder_dim: int = 512,
-        hidden_dim: int | None = None,     # Alias phòng trường hợp config YAML dùng tên hidden_dim
+        hidden_dim: int | None = None,
         attention_dim: int = 256,
         encoder_dim: int = CNNEncoder.encoder_dim,
         pad_idx: int = SpecialTokens.PAD_IDX,
@@ -92,7 +92,7 @@ class AttentionLSTMDecoder(nn.Module):
         dropout: float = 0.5,
         use_attention: bool = True,
         use_deep_output: bool = False,
-        **kwargs,  # Hứng các tham số phụ từ config YAML (nếu có) để không báo lỗi TypeError
+        **kwargs,
     ) -> None:
         super().__init__()
         effective_embed_dim = embedding_dim if embedding_dim is not None else embed_dim
@@ -135,7 +135,7 @@ class AttentionLSTMDecoder(nn.Module):
     def init_hidden_state(
         self, spatial_features: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        # Tính đặc trưng toàn cục trung bình từ spatial_features [B, N, D] -> [B, D]
+
         mean_spatial = spatial_features.mean(dim=1)
         h = torch.tanh(self.init_h(mean_spatial))
         c = torch.tanh(self.init_c(mean_spatial))

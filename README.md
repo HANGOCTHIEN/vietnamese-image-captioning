@@ -7,7 +7,7 @@ Các kiến trúc chính trong project:
 - **CNN + LSTM**
 - **CNN + LSTM + Attention**
 - **CNN + Transformer Decoder**
-- **CLIP ViT + BARTpho + SCST** *(hỗ trợ inference trong app nếu đã có checkpoint; bộ script được cung cấp hiện chưa có script train model này)*
+- **CLIP ViT + BARTpho + SCST** 
 
 ---
 
@@ -69,7 +69,7 @@ vietnamese-image-captioning/
 Ví dụ trên Windows:
 
 ```powershell
-cd D:\Project\Zalo\vietnamese-image-captioning
+cd D:\Project\vietnamese-image-captioning
 ```
 
 ---
@@ -468,126 +468,7 @@ results/training_curves/transformer_history.json
 
 ---
 
-# 7. Override tham số training
-
-`train_model.py` cho phép override:
-
-```text
---batch-size
---epochs
---seed
---device
-```
-
-Ví dụ:
-
-```powershell
-python scripts/train_model.py `
-  --model lstm `
-  --batch-size 64 `
-  --epochs 30 `
-  --device cuda
-```
-
-Đổi seed:
-
-```powershell
-python scripts/train_model.py `
-  --model transformer `
-  --seed 123
-```
-
-Có thể truyền config khác:
-
-```powershell
-python scripts/train_model.py `
-  --model lstm `
-  --config configs/lstm.yaml
-```
-
-> Thông thường project sẽ tự load config theo tên model; `--config` hữu ích khi muốn dùng file config tùy chỉnh.
-
----
-
-# 8. Resume training
-
-Script hỗ trợ:
-
-```text
---resume
-```
-
-Ví dụ:
-
-```powershell
-python scripts/train_model.py `
-  --model lstm `
-  --resume checkpoints/lstm/<checkpoint>.pt
-```
-
-Hãy thay `<checkpoint>.pt` bằng checkpoint thực tế muốn tiếp tục.
-
-Khi không dùng `--resume`, script tránh ghi đè training history/checkpoint cũ.
-
-Nếu thực sự muốn train lại và cho phép ghi đè:
-
-```powershell
-python scripts/train_model.py `
-  --model lstm `
-  --overwrite-checkpoints
-```
-
-> Cẩn thận với option này vì checkpoint/history hiện có có thể bị thay thế theo logic của training engine.
-
----
-
-# 9. Vẽ training loss
-
-Sau training, history được lưu tại:
-
-```text
-results/training_curves/<model>_history.json
-```
-
-Ví dụ LSTM:
-
-```powershell
-python scripts/plot_loss.py `
-  --history results/training_curves/lstm_history.json
-```
-
-Attention LSTM:
-
-```powershell
-python scripts/plot_loss.py `
-  --history results/training_curves/attention_lstm_history.json
-```
-
-Transformer:
-
-```powershell
-python scripts/plot_loss.py `
-  --history results/training_curves/transformer_history.json
-```
-
-Lưu ảnh riêng:
-
-```powershell
-python scripts/plot_loss.py `
-  --history results/training_curves/lstm_history.json `
-  --out results/training_curves/lstm_loss.png `
-  --no-show
-```
-
-Script cũng có thể đọc log terminal cũ:
-
-```powershell
-python scripts/plot_loss.py --log train_log.txt
-```
-
----
-
-# 10. Evaluate model
+# 7. Evaluate model
 
 Script:
 
@@ -627,7 +508,7 @@ thay vì giữ encoder random được tạo tạm bởi factory.
 
 ---
 
-## 10.1. Evaluate LSTM trên validation
+## 8.1. Evaluate LSTM trên validation
 
 ```powershell
 python scripts/evaluate_models.py `
@@ -639,7 +520,7 @@ python scripts/evaluate_models.py `
 
 ---
 
-## 10.2. Evaluate Attention LSTM
+## 8.2. Evaluate Attention LSTM
 
 ```powershell
 python scripts/evaluate_models.py `
@@ -651,7 +532,7 @@ python scripts/evaluate_models.py `
 
 ---
 
-## 10.3. Evaluate Transformer
+## 8.3. Evaluate Transformer
 
 ```powershell
 python scripts/evaluate_models.py `
@@ -663,7 +544,7 @@ python scripts/evaluate_models.py `
 
 ---
 
-# 11. Evaluation trên test set
+# 9. Evaluation trên test set
 
 Script cố ý không cho dùng test split một cách vô tình.
 
@@ -713,7 +594,7 @@ Chỉ dùng test cho lần đánh giá cuối cùng.
 
 ---
 
-# 12. Các option evaluation
+# 10. Các option evaluation
 
 Các option hỗ trợ:
 
@@ -751,7 +632,7 @@ cuda
 
 ---
 
-# 13. Output evaluation
+# 11. Output evaluation
 
 Predictions:
 
@@ -786,7 +667,7 @@ python scripts/evaluate_models.py `
 
 ---
 
-# 14. Trích xuất CLIP features
+# 12. Trích xuất CLIP features
 
 Project có script:
 
@@ -839,7 +720,7 @@ python scripts/extract_clip_feature.py `
 
 ---
 
-# 15. Chạy web app caption.studio
+# 13. Chạy web app caption.studio
 
 Web app sử dụng FastAPI backend và giao diện HTML/CSS/JavaScript.
 
@@ -887,7 +768,7 @@ Nếu một checkpoint không tồn tại thì model tương ứng sẽ không i
 
 ---
 
-# 16. Gemini API
+# 14. Gemini API
 
 Gemini là phần tùy chọn dùng để rewrite caption.
 
@@ -910,69 +791,8 @@ Nên thêm vào `.gitignore`:
 
 ---
 
-# 17. Chia sẻ web cho máy khác bằng Cloudflare Tunnel
 
-Trước tiên giữ app đang chạy:
-
-```powershell
-python src/image_captioning/demo/app_studio.py
-```
-
-Kiểm tra:
-
-```text
-http://127.0.0.1:8502
-```
-
-Trên máy hiện tại, `cloudflared.exe` nằm tại:
-
-```text
-C:\Program Files (x86)\cloudflared\cloudflared.exe
-```
-
-Mở PowerShell thứ hai:
-
-```powershell
-& "C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel --url http://127.0.0.1:8502
-```
-
-Cloudflare sẽ trả về URL dạng:
-
-```text
-https://<random-name>.trycloudflare.com
-```
-
-Gửi URL thực tế này cho người khác để test.
-
-## Lưu ý
-
-- Máy host phải bật.
-- FastAPI phải tiếp tục chạy.
-- `cloudflared` phải tiếp tục chạy.
-- Máy host phải có Internet.
-- URL Quick Tunnel có thể thay đổi mỗi lần chạy lại.
-
----
-
-# 18. Bảo mật khi public app
-
-Quick Tunnel tạo URL Internet công khai nhưng **không tự tạo authentication**.
-
-Trước khi chia sẻ rộng rãi nên:
-
-- Giữ Gemini API key ở backend.
-- Không trả API key về frontend.
-- Không commit `.env`.
-- Bảo vệ/vô hiệu hóa API cho phép thay đổi Gemini key khi public.
-- Bảo vệ endpoint quản trị/cache.
-- Giới hạn kích thước và loại file upload.
-- Giới hạn request/inference đồng thời để tránh hết VRAM.
-- Không tải checkpoint không tin cậy.
-- Chỉ public rộng rãi sau khi đã có authentication/rate limiting phù hợp.
-
----
-
-# 19. Luồng chạy đầy đủ
+# 15. Luồng chạy đầy đủ
 
 Một workflow điển hình:
 
@@ -1015,196 +835,6 @@ http://127.0.0.1:8502
 
 ---
 
-# 20. Quick start
-
-Nếu dữ liệu đã được chuẩn bị và chưa có feature cache:
-
-```powershell
-python scripts/extract_features.py --jsonl data/processed/train.jsonl --out-dir data/features
-python scripts/extract_features.py --jsonl data/processed/val.jsonl --out-dir data/features
-```
-
-Train LSTM:
-
-```powershell
-python scripts/train_model.py --model lstm
-```
-
-Evaluate:
-
-```powershell
-python scripts/evaluate_models.py `
-  --model lstm `
-  --split val `
-  --checkpoint checkpoints/lstm/best.pt `
-  --device cuda
-```
-
-Chạy app:
-
-```powershell
-python src/image_captioning/demo/app_studio.py
-```
-
-Mở:
-
-```text
-http://127.0.0.1:8502
-```
-
----
-
-# 21. Troubleshooting
-
-## `CUDA is not available`
-
-Kiểm tra:
-
-```powershell
-python -c "import torch; print(torch.cuda.is_available())"
-```
-
-Nếu `False`, kiểm tra lại phiên bản PyTorch/CUDA/driver.
-
----
-
-## Không tìm thấy feature
-
-Kiểm tra:
-
-```text
-data/features/
-```
-
-Nếu chưa có, chạy lại:
-
-```powershell
-python scripts/extract_features.py `
-  --jsonl data/processed/train.jsonl `
-  --out-dir data/features
-```
-
-và tương tự cho validation.
-
----
-
-## Vocabulary hash mismatch
-
-Evaluator kiểm tra SHA256 của:
-
-```text
-data/processed/vocab.json
-```
-
-với vocabulary dùng lúc train.
-
-Không nên evaluate checkpoint với một `vocab.json` khác.
-
----
-
-## Data report fingerprint mismatch
-
-Evaluator cũng kiểm tra:
-
-```text
-data/processed/data_report.json
-```
-
-Nếu dữ liệu được preprocessing lại sau khi train, fingerprint có thể khác checkpoint.
-
-Hãy dùng đúng dataset/preprocessing tương ứng với checkpoint.
-
----
-
-## Output evaluation đã tồn tại
-
-Dùng:
-
-```text
---output-prefix
-```
-
-Ví dụ:
-
-```powershell
-python scripts/evaluate_models.py `
-  --model lstm `
-  --split val `
-  --checkpoint checkpoints/lstm/best.pt `
-  --output-prefix lstm_val_v2
-```
-
----
-
-## `cloudflared` is not recognized
-
-Chạy bằng full path:
-
-```powershell
-& "C:\Program Files (x86)\cloudflared\cloudflared.exe" --version
-```
-
-Sau đó:
-
-```powershell
-& "C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel --url http://127.0.0.1:8502
-```
-
----
-
-# 22. Ghi chú về reproducibility
-
-Training script lưu fingerprint của:
-
-- vocabulary
-- data report
-- model config
-
-vào checkpoint.
-
-Evaluator kiểm tra lại các fingerprint này để hạn chế trường hợp vô tình evaluate checkpoint với vocabulary hoặc dataset khác.
-
-Khi so sánh các model, nên dùng:
-
-- cùng split
-- cùng preprocessing
-- cùng vocabulary
-- cùng `max_new_tokens`
-- cùng metric implementation
-
----
-
-# 23. Tóm tắt command
-
-### Prepare data
-
-```powershell
-python scripts/prepare_data.py
-```
-
-### Extract ResNet50 features
-
-```powershell
-python scripts/extract_features.py --jsonl data/processed/train.jsonl --out-dir data/features
-python scripts/extract_features.py --jsonl data/processed/val.jsonl --out-dir data/features
-python scripts/extract_features.py --jsonl data/processed/test.jsonl --out-dir data/features
-```
-
-### Train
-
-```powershell
-python scripts/train_model.py --model lstm
-python scripts/train_model.py --model attention_lstm
-python scripts/train_model.py --model transformer
-```
-
-### Evaluate validation
-
-```powershell
-python scripts/evaluate_models.py --model lstm --split val --checkpoint checkpoints/lstm/best.pt --device cuda
-python scripts/evaluate_models.py --model attention_lstm --split val --checkpoint checkpoints/attention_lstm/best.pt --device cuda
-python scripts/evaluate_models.py --model transformer --split val --checkpoint checkpoints/transformer/best.pt --device cuda
-```
 
 ### Run app
 
@@ -1212,14 +842,4 @@ python scripts/evaluate_models.py --model transformer --split val --checkpoint c
 python src/image_captioning/demo/app_studio.py
 ```
 
-### Public tunnel
 
-```powershell
-& "C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel --url http://127.0.0.1:8502
-```
-
----
-
-## License
-
-Thêm thông tin license của project tại đây nếu repository được public.

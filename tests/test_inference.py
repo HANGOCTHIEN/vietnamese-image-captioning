@@ -1,4 +1,3 @@
-"""Tests độc lập cho overlay; không đòi dữ liệu KTVIC hoặc download pretrained weights."""
 from __future__ import annotations
 import sys
 from pathlib import Path
@@ -77,7 +76,7 @@ def test_token_loss_padding_and_eos():
     assert loss.item() == pytest.approx(2 * torch.log(torch.tensor(8.)).item())
     loss.backward()
     assert torch.allclose(logits.grad[0, 2], torch.zeros(8))
-    assert not torch.allclose(logits.grad[0, 1], torch.zeros(8))  # EOS included
+    assert not torch.allclose(logits.grad[0, 1], torch.zeros(8))
 
 
 def test_bad_token_loss_shape():
@@ -111,7 +110,7 @@ class FakeGenerator(nn.Module):
     def forward_from_features(self, features, prefix):
         b, t = prefix.shape
         logits = torch.full((b, t, 8), -1000.)
-        # First image immediately emits EOS; second emits 'một' before EOS.
+
         for i in range(b):
             token = 2 if features[i, 0] < 0 or t > 1 else 4
             logits[i, -1, token] = 1000.
@@ -164,7 +163,7 @@ def test_checkpoint_save_and_load(tmp_path):
 
 def test_optional_cider_explicit_dependency(monkeypatch):
     from image_captioning.engine.evaluate import score_predictions
-    # pycocoevalcap chỉ có thể tính sau khi cài; không giả metric nếu thiếu.
+
     if __import__("importlib").util.find_spec("pycocoevalcap") is None:
         with pytest.raises(RuntimeError, match="pycocoevalcap"):
             score_predictions({"1": "một người"}, {"1": ["một người"]}, fixture_vocab())

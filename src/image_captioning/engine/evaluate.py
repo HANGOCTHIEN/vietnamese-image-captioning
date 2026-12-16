@@ -25,7 +25,7 @@ def score_predictions(predictions: Mapping[str, str], references: Mapping[str, l
             "Để tính BLEU/CIDEr chuẩn cần cài pycocoevalcap: pip install pycocoevalcap. "
             "Không tạo metric giả hay thay thế bằng approximation."
         ) from exc
-    # COCO metrics tokenize bằng khoảng trắng sau khi nhận câu. Tokenize tiếng Việt trước.
+
     ordered = sorted(keys)
     gts = {k: [" ".join(vocab.tokenize(t)) for t in references[k]] for k in ordered}
     res = {k: [" ".join(vocab.tokenize(predictions[k]))] for k in ordered}

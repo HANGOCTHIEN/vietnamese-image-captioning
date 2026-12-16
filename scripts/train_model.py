@@ -1,4 +1,3 @@
-"""CLI huấn luyện E0/E1/E2 (chỉ khi decoder thực tế tương thích)."""
 from __future__ import annotations
 import argparse
 import json
@@ -37,7 +36,7 @@ def main() -> None:
     device = select_device(t.get("device", "auto"))
     vocab = load_vocab(repo_path(config["data"]["vocab"]))
 
-    # Cập nhật batch_size và num_workers vào config trước khi gọi build_dataloaders
+
     if args.smoke_test:
         t["batch_size"] = 2
         t["num_workers"] = 0

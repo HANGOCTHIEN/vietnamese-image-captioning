@@ -1,4 +1,3 @@
-"""Evaluate checkpoint đã huấn luyện; test chỉ khi được chỉ định rõ."""
 from __future__ import annotations
 import argparse
 import json
@@ -53,7 +52,6 @@ def main(argv: list[str] | None = None) -> None:
         raise ValueError("Vocabulary hash mismatch — không đánh giá với mapping khác")
     if sha256_file("data/processed/data_report.json") != checkpoint.get("data_sha256"):
         raise ValueError("Data report fingerprint mismatch")
-    # Không download ImageNet weights: state_dict của checkpoint cung cấp toàn bộ parameters.
     model = build_model(
         config,
         vocab,

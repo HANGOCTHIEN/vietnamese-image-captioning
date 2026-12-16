@@ -14,13 +14,13 @@ import sys
 
 from torchvision.models import ResNet50_Weights
 
-ROOT = Path(__file__).resolve().parents[3]  # project root: chứa src/, data/, scripts/
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "src"))
 
-# >>> Sửa đường dẫn package ở 3 dòng import này nếu project của bạn đặt khác <<<
-from image_captioning.data.tokenizer_vi import VietnameseTokenizer  # noqa: E402
-from image_captioning.models.cnn_encoder import CNNEncoder  # noqa: E402
-from image_captioning.models.transformer_decoder import TransformerCaptionDecoder  # noqa: E402
+
+from image_captioning.data.tokenizer_vi import VietnameseTokenizer
+from image_captioning.models.cnn_encoder import CNNEncoder
+from image_captioning.models.transformer_decoder import TransformerCaptionDecoder
 
 
 def resolve(path) -> Path:
@@ -57,8 +57,8 @@ def load_model(ckpt_path, vocab_path, device):
 @torch.no_grad()
 def caption_image(path, encoder, decoder, tok, device, transform, beam_size=3, max_len=30):
     image = Image.open(path).convert("RGB")
-    x = transform(image).unsqueeze(0).to(device)   # cùng transform với lúc train/eval
-    _, spatial = encoder(x)                        # (1, 49, 2048)
+    x = transform(image).unsqueeze(0).to(device)
+    _, spatial = encoder(x)
     max_len = max_generation_len(decoder, max_len)
     if beam_size > 1:
         ids = decoder.beam_search(spatial, tok.bos_id, tok.eos_id,

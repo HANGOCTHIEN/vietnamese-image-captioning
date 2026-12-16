@@ -108,7 +108,7 @@ def make_loader(
     fn = (lambda batch: _collate_caption(batch, vocab.pad_id)) if mode == "caption" else _collate_image
     if batch_size < 1:
         raise ValueError("batch_size phải >= 1")
-    # Windows multiprocessing: nested lambdas không pickle được, nên mặc định workers=0.
+
     if num_workers != 0:
         raise ValueError("Adapter read-only hiện chỉ hỗ trợ num_workers=0 trên Windows.")
     return DataLoader(dataset, batch_size=batch_size, shuffle=shuffle, num_workers=0, collate_fn=fn)

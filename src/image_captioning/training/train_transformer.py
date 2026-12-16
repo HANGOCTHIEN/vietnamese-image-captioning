@@ -16,14 +16,14 @@ import torch.nn as nn
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]  # project root: chứa src/, data/, scripts/
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "src"))
 
-# >>> Sửa đường dẫn package ở 4 dòng import này nếu project của bạn đặt khác <<<
-from image_captioning.data.dataset import KTVICDataset, create_dataloader  # noqa: E402
-from image_captioning.data.tokenizer_vi import VietnameseTokenizer  # noqa: E402
-from image_captioning.models.cnn_encoder import CNNEncoder  # noqa: E402
-from image_captioning.models.transformer_decoder import TransformerCaptionDecoder  # noqa: E402
+
+from image_captioning.data.dataset import KTVICDataset, create_dataloader
+from image_captioning.data.tokenizer_vi import VietnameseTokenizer
+from image_captioning.models.cnn_encoder import CNNEncoder
+from image_captioning.models.transformer_decoder import TransformerCaptionDecoder
 
 
 def resolve(path) -> Path:
@@ -73,15 +73,15 @@ def lr_lambda(step, warmup, total):
 
 
 def train_epoch(encoder, decoder, loader, opt, sched, scaler, crit, device, use_amp):
-    encoder.train()   # backbone đóng băng vẫn tự giữ ở eval()
+    encoder.train()
     decoder.train()
     total = 0.0
     for step, batch in enumerate(loader, 1):
         images = batch["images"].to(device)
-        input_ids = batch["input_ids"].to(device)     # <bos> w1 ... wn   (đã shift trước khi pad)
-        target_ids = batch["target_ids"].to(device)   # w1 ... wn <eos>
+        input_ids = batch["input_ids"].to(device)
+        target_ids = batch["target_ids"].to(device)
         with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
-            _, spatial = encoder(images)               # encoder trả (global, spatial)
+            _, spatial = encoder(images)
             logits = decoder.decode(input_ids, decoder.encode_image(spatial))
         loss = crit(logits.float().reshape(-1, logits.size(-1)), target_ids.reshape(-1))
         opt.zero_grad(set_to_none=True)
@@ -134,7 +134,7 @@ def main():
 
     data_dir = resolve(args.data_dir)
     vocab_path = data_dir / "vocab.json"
-    tok = VietnameseTokenizer.load_vocab(vocab_path)  # vocab chỉ xây từ train (prepare_ktvic.py)
+    tok = VietnameseTokenizer.load_vocab(vocab_path)
     V = len(tok)
 
     train_ds = KTVICDataset(data_dir / "train.jsonl", vocab=tok, mode="caption", project_root=ROOT)
@@ -169,7 +169,7 @@ def main():
     out_dir = resolve(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     best, bad = float("inf"), 0
-    history = []  # lưu loss từng epoch để vẽ biểu đồ (history.json)
+    history = []
     for epoch in range(1, args.epochs + 1):
         t0 = time.time()
         tr = train_epoch(encoder, decoder, train_loader, opt, sched, scaler, crit, device, use_amp)

@@ -1,5 +1,3 @@
-"""PyTorch Dataset/DataLoader chung cho LSTM, Attention-LSTM và Transformer."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -20,8 +18,8 @@ class KTVICDataset(Dataset):
         self, jsonl_path: str | Path, vocab: VietnameseTokenizer | str | Path | None = None,
         mode: str = "caption", transform: Callable | None = None,
         project_root: str | Path | None = None,
-        feature_dir: str | Path | None = None,   # <--- THÊM THAM SỐ NÀY
-        feature_mode: str = "global",            # <--- 'global' cho LSTM, 'spatial' cho Attention/Transformer
+        feature_dir: str | Path | None = None,
+        feature_mode: str = "global",
     ) -> None:
         if mode not in {"caption", "image"}:
             raise ValueError("mode phải là 'caption' hoặc 'image'.")
@@ -58,15 +56,12 @@ class KTVICDataset(Dataset):
         row = self.records[image_index]
         result = {"image_id": row["image_id"]}
 
-        # NHÁNH 1: Đọc feature đã trích xuất sẵn (Cực nhanh)
         if self.feature_dir is not None:
             feat_path = self.feature_dir / f"{row['image_id']}.pt"
             if not feat_path.is_file():
                 raise FileNotFoundError(f"Thiếu file feature: {feat_path}")
             data = torch.load(feat_path, map_location="cpu", weights_only=True)
-            # Ép về float32 để tương thích với lstm_decoder
             result["features"] = data[self.feature_mode].float()
-        # NHÁNH 2: Đọc ảnh gốc như cũ
         else:
             path = (self.project_root / row["image_path"]).resolve()
             if not path.is_relative_to(self.project_root):
@@ -124,7 +119,7 @@ def collate_fn(batch: list[dict]) -> dict:
 
 def create_dataloader(
     dataset: KTVICDataset, batch_size: int = 32, shuffle: bool = False,
-    num_workers: int = 4, seed: int = 42,   # <--- TĂNG MẶC ĐỊNH LÊN 4 WORKERS
+    num_workers: int = 4, seed: int = 42,
 ) -> DataLoader:
     generator = torch.Generator().manual_seed(seed)
     use_cuda = torch.cuda.is_available()
@@ -135,6 +130,6 @@ def create_dataloader(
         num_workers=num_workers,
         collate_fn=collate_fn,
         generator=generator,
-        pin_memory=use_cuda,                          # <--- Đẩy RAM -> VRAM nhanh hơn
-        persistent_workers=(num_workers > 0),         # <--- Giữ worker sống giữa các epoch
+        pin_memory=use_cuda,
+        persistent_workers=(num_workers > 0),
     )

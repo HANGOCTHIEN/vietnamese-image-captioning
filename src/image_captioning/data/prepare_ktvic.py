@@ -1,5 +1,3 @@
-"""Chuẩn bị KTVIC: kiểm toán nguồn, ảnh, caption, chia tập và xuất JSONL."""
-
 from __future__ import annotations
 
 import hashlib
@@ -33,7 +31,6 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 
 
 class DataValidationError(ValueError):
-    """Dữ liệu không đạt kiểm toán; details giữ ID và số liệu phục vụ sửa nguồn."""
 
     def __init__(self, message: str, details: dict | None = None) -> None:
         super().__init__(message)
@@ -41,7 +38,6 @@ class DataValidationError(ValueError):
 
 
 def sha256_file(path: str | Path) -> str:
-    """Tính SHA-256 theo khối, không đọc cả ZIP vào RAM."""
     digest = hashlib.sha256()
     with Path(path).open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
@@ -50,7 +46,6 @@ def sha256_file(path: str | Path) -> str:
 
 
 def _within(path: Path, root: Path) -> Path:
-    """Resolve đường dẫn và từ chối thoát khỏi root, kể cả qua symlink."""
     resolved = path.resolve()
     if not resolved.is_relative_to(root.resolve()):
         raise DataValidationError("Đường dẫn nằm ngoài project root.")
@@ -72,11 +67,6 @@ def _valid_filename(filename: object) -> bool:
 
 
 def load_annotations(path: str | Path, original_split: str) -> list[dict]:
-    """Đọc schema COCO và join bằng image_id, giữ mọi caption cùng ID gốc.
-
-    ID trùng, orphan annotation, caption rỗng/Unicode lỗi và filename không an
-    toàn đều gây lỗi; không tự sửa ID hoặc loại mẫu để đạt số lượng mục tiêu.
-    """
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -187,7 +177,6 @@ def inspect_zip(path: str | Path, records: list[dict]) -> tuple[dict[str, str], 
 
 
 def _image_info(path: Path) -> dict:
-    """Decode toàn ảnh và thử RGB, ghi format/mode/kích thước gốc."""
     try:
         with Image.open(path) as image:
             image.verify()
@@ -207,11 +196,6 @@ def extract_images(
     zip_path: str | Path, members: dict[str, str], destination: Path,
     *, verify_only: bool = False,
 ) -> None:
-    """Giải nén phẳng ảnh tham chiếu, kiểm CRC; ảnh đã có phải khớp ZIP và decode.
-
-    Không ghi đè ảnh tồn tại khác byte. File mới được ghi tạm rồi replace sau
-    khi CRC và Pillow hợp lệ; verify_only không tạo thư mục hoặc ghi file.
-    """
     destination = Path(destination)
     if not verify_only:
         destination.mkdir(parents=True, exist_ok=True)
@@ -222,7 +206,6 @@ def extract_images(
             target = _within(destination / filename, destination)
             member = archive.getinfo(members[filename])
             archive_digest = hashlib.sha256()
-            # Đọc hết member để zipfile kiểm tra CRC, kể cả khi ảnh đã tồn tại.
             if target.exists():
                 _image_info(target)
                 with archive.open(member) as stream:
@@ -283,7 +266,6 @@ def audit_images(records: list[dict], directory: Path, project_root: Path) -> di
 
 
 def distribution(values: Iterable[int]) -> dict:
-    """Thống kê độ dài với percentile nội suy tuyến tính, không cần NumPy."""
     numbers = sorted(values)
     if not numbers:
         return {key: None for key in ("min", "mean", "median", "max", "p90", "p95", "p99")}
@@ -297,7 +279,6 @@ def distribution(values: Iterable[int]) -> dict:
 
 
 def audit_captions(records: list[dict]) -> dict:
-    """Báo cáo trùng nguyên văn, control, normalization và segment khác nội dung."""
     duplicates, mismatches, controls, changed, non_nfc = [], [], [], [], []
     lengths = []
     annotation_count = 0
@@ -338,11 +319,7 @@ def audit_captions(records: list[dict]) -> dict:
 def split_records(
     records: list[dict], val_ratio: float = .10, seed: int = 42
 ) -> tuple[list[dict], list[dict], dict]:
-    """Chia nhóm SHA-256, dùng subset-sum để gần tỷ lệ validation nhất có thể.
 
-    Nhóm và ID được sắp trước shuffle. Mỗi tổng khả thi lưu một tiền nhiệm,
-    không dùng test để chọn seed/tỷ lệ và không xóa các ảnh cùng nội dung.
-    """
     if not 0 < val_ratio < 1 or len(records) < 2:
         raise DataValidationError("Cần ít nhất hai ảnh train và 0 < val_ratio < 1.")
     groups: dict[str, list[int]] = defaultdict(list)
@@ -350,7 +327,6 @@ def split_records(
         groups[row["_sha256"]].append(row["image_id"])
     ordered = sorted(groups.values(), key=lambda ids: tuple(ids))
     random.Random(seed).shuffle(ordered)
-    # Snapshot theo từng nhóm tránh sử dụng cùng một nhóm nhiều lần.
     reachable: dict[int, tuple[int, int] | None] = {0: None}
     for index, group in enumerate(ordered):
         for total in sorted(tuple(reachable), reverse=True):
@@ -382,11 +358,6 @@ def split_records(
 def exclude_train_test_duplicates(
     train: list[dict], test: list[dict]
 ) -> tuple[list[dict], list[dict], dict]:
-    """Giữ nguyên test, loại mọi ảnh train có SHA-256 xuất hiện trong test.
-
-    Không lọc theo ID hay filename cố định, không sửa records/ảnh nguồn.
-    Metadata giữ mọi annotation ID bị loại và toàn bộ test ID cùng hash.
-    """
     test_by_hash: dict[str, list[dict]] = defaultdict(list)
     for row in sorted(test, key=lambda row: row["image_id"]):
         test_by_hash[row["_sha256"]].append(row)
@@ -419,7 +390,6 @@ def exclude_train_test_duplicates(
 
 
 def leakage_checks(splits: dict[str, list[dict]]) -> dict:
-    """Đo overlap riêng theo ID, filename, SHA-256 và đường dẫn ảnh vật lý."""
     checks = {}
     for left, right in (("train", "val"), ("train", "test"), ("val", "test")):
         overlap = {}
@@ -449,7 +419,6 @@ def _public_record(row: dict) -> dict:
 
 
 def read_jsonl(path: str | Path) -> list[dict]:
-    """Đọc và xác minh schema JSONL mỗi dòng một ảnh, không chứa token IDs."""
     rows, ids, filenames, seen_annotations = [], set(), set(), set()
     with Path(path).open(encoding="utf-8") as stream:
         for number, line in enumerate(stream, 1):
@@ -496,7 +465,7 @@ def _json_bytes(value: object) -> bytes:
 
 
 def _atomic_write(path: Path, content: bytes) -> None:
-    """Ghi file tạm độc quyền rồi replace; không sửa file khi bytes không thay đổi."""
+
     if path.exists() and path.read_bytes() == content:
         return
     temporary = path.with_name(path.name + ".part")
@@ -577,11 +546,7 @@ def _token_statistics(splits: dict[str, list[dict]], vocab: VietnameseTokenizer)
 
 
 def smoke_test_dataloaders(root: Path, processed: Path, vocab: VietnameseTokenizer) -> dict:
-    """Kiểm tra batch thật từ cả ba JSONL ở hai mode, không gọi bất kỳ model nào.
 
-    Chỉ import PyTorch khi output đã được đọc lại. Kết quả không chứa thời gian
-    hay dữ liệu ngẫu nhiên, bảo đảm báo cáo deterministic khi chạy lại.
-    """
     try:
         import torch
         from .dataset import KTVICDataset, create_dataloader
@@ -624,8 +589,6 @@ def smoke_test_dataloaders(root: Path, processed: Path, vocab: VietnameseTokeniz
                     or not targets[index, length - 1:].eq(vocab.pad_id).all().item()
                     or not torch.equal(sequence, sample["caption_ids"])):
                 raise DataValidationError(f"BOS/EOS/PAD/shift không hợp lệ trên {split}.")
-            # UNK có thể xuất hiện trên val/test; roundtrip nguyên văn kiểm trên
-            # train, và kiểm encode/decode chuỗi token đã biết trên mọi split.
             decoded = vocab.decode(sequence.tolist())
             if split == "train" and decoded != sample["caption"]:
                 raise DataValidationError("Decode train làm thay đổi dấu/nội dung tiếng Việt.")
@@ -650,12 +613,7 @@ def prepare_data(
     seed: int = 42, val_ratio: float = .10, download_missing: bool = False,
     verify_only: bool = False,
 ) -> dict:
-    """Điều phối kiểm toán và xuất dữ liệu; verify_only không ghi bất kỳ file nào.
 
-    Output cũ chỉ được tái sử dụng nếu toàn bộ bytes khớp kết quả tái tính.
-    Nếu raw/config thay đổi hoặc output hỏng, báo lỗi thay vì trộn hai phiên bản.
-    Báo cáo được ghi cuối cùng và không đánh dấu DataLoader đã kiểm khi chưa chạy.
-    """
     root = Path(project_root).resolve()
     def resolve(value: str | Path | None, default: str) -> Path:
         candidate = Path(value) if value is not None else Path(default)
@@ -760,7 +718,6 @@ def prepare_data(
                                       + "\n" for row in rows)).encode("utf-8")
             for split, rows in splits.items()
         }
-        # Đọc lại đúng các dòng sẽ xuất của train, tránh vô tình dùng val/test.
         training_rows = [json.loads(line) for line in payloads["train.jsonl"].decode("utf-8").splitlines()]
         vocab = VietnameseTokenizer().build_vocab(caption for row in training_rows for caption in row["captions"])
         payloads["vocab.json"] = _json_bytes(vocab.to_dict())
@@ -791,7 +748,7 @@ def prepare_data(
             "reason": "DataLoader phải được kiểm riêng trong môi trường có torch/torchvision.",
             "output_sha256": {name: hashlib.sha256(content).hexdigest() for name, content in payloads.items()},
         }
-        # Kiểm tra TOÀN BỘ output trước khi ghi bất kỳ file nào.
+
         previous_report = None
         if report_path.exists():
             previous_report = json.loads(report_path.read_text(encoding="utf-8"))
@@ -838,13 +795,12 @@ def prepare_data(
         if verify_only and report_path.read_bytes() != report_content:
             raise DataValidationError("Report hiện có không khớp kết quả verify-only.")
         if not verify_only:
-            # Báo cáo là dấu hoàn tất, chỉ công bố sau khi read-back đã đạt.
             _atomic_write(report_path, report_content)
         return report
     except (DataValidationError, OSError, ValueError, zipfile.BadZipFile, RuntimeError) as exc:
         report["processing_status"] = {"state": "FAILED", "error": str(exc),
                                         "details": getattr(exc, "details", {})}
-        # Giữ report hoàn tất cũ; chỉ cập nhật report chưa có/FAILED khi có lỗi.
+
         previous_failed = False
         if report_path.is_file():
             try:

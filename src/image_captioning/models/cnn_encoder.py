@@ -15,7 +15,7 @@ class CNNEncoder(nn.Module):
 
         weights = ResNet50_Weights.IMAGENET1K_V2 if pretrained else None
         resnet = resnet50(weights=weights)
-        # Chỉ giữ các tầng tích chập
+
         self.backbone = nn.Sequential(*list(resnet.children())[:-2])
         self.global_pool = nn.AdaptiveAvgPool2d((1, 1))
         self.set_backbone_trainable(not freeze_backbone)

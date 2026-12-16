@@ -82,7 +82,7 @@ def load_runner(kind, checkpoint, device_name='auto', vocab_override='', clip_na
     if not path.is_file():
         raise FileNotFoundError(f'Không tìm thấy checkpoint: {path}')
     device = select_device(device_name)
-    # Only trusted local weights; never fall back to unsafe pickle loading.
+
     ckpt = torch.load(path, map_location='cpu', weights_only=True)
     if not isinstance(ckpt, dict):
         raise ValueError('Checkpoint không phải dictionary.')
@@ -116,8 +116,8 @@ def load_runner(kind, checkpoint, device_name='auto', vocab_override='', clip_na
         model.load_state_dict(ckpt['model_state_dict'], strict=True)
         precomputed = bool(config.get('data', {}).get('feature_dir'))
         if precomputed:
-            # factory intentionally creates a random CNN when training from cached features.
-            # The cache extractor uses pretrained IMAGENET1K_V2; restore that exact CNN.
+
+
             model.encoder = CNNEncoder(pretrained=True, freeze_backbone=True)
         max_len = 128
         if kind == 'transformer' and hasattr(model.decoder, 'pos_enc'):

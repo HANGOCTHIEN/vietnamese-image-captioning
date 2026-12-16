@@ -84,7 +84,7 @@ class GeminiKeyRequest(BaseModel):
 
 @app.post('/api/gemini/key')
 def set_gemini_key(body: GeminiKeyRequest):
-    # Local single-user demo only. Never write the key to disk or return it.
+
     key = body.api_key.get_secret_value().strip()
     if not key or len(key) > 512 or any(c.isspace() for c in key):
         raise HTTPException(400, 'API key không hợp lệ. Hãy kiểm tra và nhập lại.')

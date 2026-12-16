@@ -13,7 +13,7 @@ from image_captioning.models.clip_bartpho import ClipBartpho
 
 
 def norm(s):
-    return " ".join(s.lower().strip().split())  # chữ thường, bỏ khoảng trắng thừa
+    return " ".join(s.lower().strip().split())
 
 
 def main():
@@ -62,7 +62,7 @@ def main():
     }
     print(json.dumps(metrics, indent=2, ensure_ascii=False))
 
-    # Lưu kết quả vào thư mục có sẵn của bạn
+
     pred_dir = root / "results/predictions"
     met_dir = root / "results/metrics"
     pred_dir.mkdir(parents=True, exist_ok=True)

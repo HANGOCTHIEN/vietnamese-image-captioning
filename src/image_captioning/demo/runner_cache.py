@@ -45,8 +45,8 @@ def available_ram():
 
 def fits(kind, checkpoint_size, device):
     import torch
-    # Dự phòng cho allocator, tokenizer, ảnh và beam search. Checkpoint CNN có
-    # thể gồm optimizer nên ước lượng theo dung lượng file mang tính bảo thủ.
+
+
     extra = 512 * MIB if kind == 'clip_scst' else 100 * MIB
     weight_budget = checkpoint_size + extra
     ram = available_ram()
@@ -60,7 +60,7 @@ def fits(kind, checkpoint_size, device):
 
 def free_unused():
     gc.collect()
-    # Tránh khởi tạo CUDA chỉ vì người dùng xóa cache khi chưa chạy trên GPU.
+
     import torch
     if torch.cuda.is_initialized():
         torch.cuda.empty_cache()
@@ -124,7 +124,7 @@ class RunnerCache:
         device = select_device(settings.device).type
         devices = ('cuda', 'cpu') if device == 'cuda' and settings.device == 'auto' else (device,)
         for target in devices:
-            # Chỉ bỏ mô hình ưu tiên thấp hơn nếu cần thử nạp lại mô hình này.
+
             eviction_device = 'cuda' if target == 'cuda' else None
             while True:
                 if not fits(kind, st.st_size, target):
@@ -139,7 +139,7 @@ class RunnerCache:
                 else:
                     self.items[kind] = (signature, runner)
                     return runner
-                # Bỏ tham chiếu đến traceback của lần nạp thất bại trước khi thử lại.
+
                 free_unused()
                 if not self.evict_lower(kind, device=eviction_device):
                     break

@@ -1,15 +1,3 @@
-"""Vẽ biểu đồ loss train/val.
-
-Cài:  pip install matplotlib
-
-Cách 1 - từ history.json (do train.py mới ghi ra mỗi epoch):
-    python scripts/plot_loss.py --history checkpoints/history.json
-
-Cách 2 - từ log in trên terminal (cho lần train cũ chưa có history.json):
-    python scripts/plot_loss.py --log train_log.txt
-Lưu log bằng cách copy phần terminal vào file txt, hoặc chạy train với:
-    python scripts/train.py ... | Tee-Object train_log.txt
-"""
 import argparse
 import json
 import re

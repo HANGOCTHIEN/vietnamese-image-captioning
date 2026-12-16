@@ -9,27 +9,11 @@ except ImportError:
 
 
 class VietnameseTokenizer:
-    """
-    Bộ chuẩn hóa và tách từ tiếng Việt cho bài toán Image Captioning.
-
-    Modes:
-        - syllable: Tách theo âm tiết, sử dụng khoảng trắng.
-        - word: Tách từ tiếng Việt bằng PyVi.
-
-    Ví dụ:
-        "Hai cầu thủ đang đá bóng"
-
-        syllable:
-            ["hai", "cầu", "thủ", "đang", "đá", "bóng"]
-
-        word:
-            ["hai", "cầu_thủ", "đang", "đá", "bóng"]
-    """
 
     VALID_MODES = {"syllable", "word"}
 
-    # Giữ lại chữ Unicode, chữ số và khoảng trắng.
-    # Các dấu câu và ký tự đặc biệt được thay bằng khoảng trắng.
+
+
     PUNCTUATION_PATTERN = re.compile(r"[^\w\s]", flags=re.UNICODE)
 
     WHITESPACE_PATTERN = re.compile(r"\s+")
@@ -55,43 +39,31 @@ class VietnameseTokenizer:
         self.lowercase = lowercase
 
     def clean_text(self, text: str) -> str:
-        """
-        Chuẩn hóa caption:
-            1. Kiểm tra kiểu dữ liệu.
-            2. Chuẩn hóa Unicode NFC.
-            3. Chuyển thành chữ thường nếu được yêu cầu.
-            4. Thay dấu gạch dưới bằng khoảng trắng.
-            5. Loại bỏ dấu câu và ký tự đặc biệt.
-            6. Chuẩn hóa khoảng trắng.
-        """
 
         if not isinstance(text, str):
             raise TypeError(
                 f"Caption phải có kiểu str, nhận được: {type(text).__name__}"
             )
 
-        # Unicode normalization
+
         text = unicodedata.normalize("NFC", text)
 
-        # Lowercase
+
         if self.lowercase:
             text = text.lower()
 
-        # Xử lý dấu gạch dưới trước khi tokenization
+
         text = text.replace("_", " ")
 
-        # Loại bỏ dấu câu và ký tự đặc biệt
+
         text = self.PUNCTUATION_PATTERN.sub(" ", text)
 
-        # Chuẩn hóa khoảng trắng
+
         text = self.WHITESPACE_PATTERN.sub(" ", text).strip()
 
         return text
 
     def tokenize(self, text: str) -> List[str]:
-        """
-        Chuyển caption thành danh sách token.
-        """
 
         cleaned_text = self.clean_text(text)
 
@@ -101,10 +73,10 @@ class VietnameseTokenizer:
         if self.mode == "syllable":
             return cleaned_text.split()
 
-        # Word-level tokenization bằng PyVi
+
         segmented_text = ViTokenizer.tokenize(cleaned_text)
 
-        # Chuẩn hóa khoảng trắng đầu ra của PyVi
+
         segmented_text = self.WHITESPACE_PATTERN.sub(
             " ", segmented_text
         ).strip()
@@ -112,14 +84,6 @@ class VietnameseTokenizer:
         return segmented_text.split() if segmented_text else []
 
     def detokenize(self, tokens: Sequence[str]) -> str:
-        """
-        Ghép danh sách token thành câu để hiển thị hoặc đánh giá.
-
-        Lưu ý:
-            - Không khôi phục dấu câu ban đầu.
-            - Không khôi phục chữ hoa ban đầu.
-            - Với word-level, dấu '_' được chuyển thành khoảng trắng.
-        """
 
         if isinstance(tokens, str):
             raise TypeError(
@@ -159,9 +123,6 @@ class VietnameseTokenizer:
         return " ".join(tokens)
 
     def get_config(self) -> dict:
-        """
-        Trả về cấu hình để lưu cùng checkpoint.
-        """
 
         return {
             "mode": self.mode,

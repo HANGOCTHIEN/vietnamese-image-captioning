@@ -38,7 +38,7 @@ def _token_loss_nosync(logits: torch.Tensor, targets: torch.Tensor,
     if logits.ndim != 3 or targets.shape != logits.shape[:2]:
         raise ValueError(f"Shape mismatch: logits={tuple(logits.shape)}, targets={tuple(targets.shape)}")
     valid = (targets != pad_token_id).sum()
-    # Tính loss ở float32 dù forward chạy bf16.
+
     loss = F.cross_entropy(logits.float().reshape(-1, logits.shape[-1]), targets.reshape(-1),
                            ignore_index=pad_token_id, reduction="sum")
     return loss, valid
@@ -64,7 +64,7 @@ def one_epoch(model: nn.Module, loader, pad_id: int, device: torch.device,
 
     total_loss = torch.zeros((), dtype=torch.float64, device=device)
     total_tokens = torch.zeros((), dtype=torch.long, device=device)
-    bad = torch.zeros((), dtype=torch.bool, device=device)  # True nếu có loss/grad NaN-Inf
+    bad = torch.zeros((), dtype=torch.bool, device=device)
     total_batches = 0
 
     for batch in loader:
@@ -82,7 +82,7 @@ def one_epoch(model: nn.Module, loader, pad_id: int, device: torch.device,
         with torch.set_grad_enabled(training):
             with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=amp_enabled):
                 if use_precomputed:
-                    # Bỏ qua CNNEncoder, chạy thẳng qua decoder
+
                     logits = model.forward_from_features(visual_input, inputs)
                 else:
                     logits = fwd(visual_input, inputs)
@@ -103,7 +103,7 @@ def one_epoch(model: nn.Module, loader, pad_id: int, device: torch.device,
         if max_batches is not None and total_batches >= max_batches:
             break
 
-    # Điểm sync duy nhất của epoch.
+
     if bool(bad.item()):
         raise FloatingPointError("Loss/Gradient NaN/Inf trong epoch — dừng thay vì lưu checkpoint sai.")
     tokens = int(total_tokens.item())
@@ -174,9 +174,9 @@ def train_full(model, train_loader, val_loader, config: dict[str, Any], vocab_sh
         best = float(payload["best_val_loss"])
         stale = int(payload.get("stale_epochs", 0))
 
-    # Compile SAU khi load state_dict. Chỉ dùng bản compiled để forward;
-    # state_dict luôn lấy từ `model` gốc nên checkpoint không bị prefix "_orig_mod.".
-    # dynamic=True vì độ dài caption (T) và batch cuối thay đổi, tránh recompile liên tục.
+
+
+
     fwd_model = torch.compile(model, dynamic=True) if use_compile else None
 
     history = []
@@ -203,7 +203,7 @@ def train_full(model, train_loader, val_loader, config: dict[str, Any], vocab_sh
             "vocab_sha256": vocab_sha256,
             "data_sha256": data_sha256,
         }
-        # Save best before last, otherwise pointers can refer to latest-only weights.
+
         if improved:
             save_checkpoint(best_path, payload)
         save_checkpoint(last_path, payload)

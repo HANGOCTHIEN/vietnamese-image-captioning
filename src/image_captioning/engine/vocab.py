@@ -57,7 +57,7 @@ class Vocab:
                     continue
                 if isinstance(result, (list, tuple)) and all(isinstance(x, str) for x in result):
                     return list(result)
-        # Only a documented syllable-level fallback, not a guess for word/BPE vocab.
+
         strategy = str(self.metadata.get("tokenization", {}).get("strategy", "")).lower()
         if strategy in {"syllable", "syllable-level", "syllable_level"}:
             return re.findall(r"\w+|[^\w\s]", text, flags=re.UNICODE)

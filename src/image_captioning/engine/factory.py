@@ -66,8 +66,8 @@ def build_model(config: dict, vocab: Vocab, *, random_encoder: bool = False) -> 
     if e.get("architecture", "resnet50") != "resnet50":
         raise ValueError("Overlay hiện hỗ trợ CNN Encoder ResNet50 hiện có.")
 
-    # Nếu dùng feature_dir (đã trích xuất sẵn) thì không cần load weights ResNet50 lúc train
-    # giúp tiết kiệm RAM và thời gian khởi tạo, vẫn giữ nguyên kiến trúc để load checkpoint sau này
+
+
     use_precomputed = bool(data_cfg.get("feature_dir"))
     load_pretrained = bool(e.get("pretrained", True)) and not random_encoder and not use_precomputed
 
@@ -114,19 +114,19 @@ def build_dataloaders(config: dict, vocab: Vocab):
     feature_dir = data_cfg.get("feature_dir")
 
     batch_size = int(train_cfg.get("batch_size", 32))
-    # Đọc num_workers từ train_cfg (hoặc data_cfg nếu có) theo đúng cấu trúc base.yaml
+
     num_workers = int(train_cfg.get("num_workers", data_cfg.get("num_workers", 4)))
     seed = int(config.get("seed", train_cfg.get("seed", 42)))
 
     train_dataset = KTVICDataset(
-        jsonl_path=repo_path(data_cfg["train"]),       # <--- Bọc thêm repo_path()
+        jsonl_path=repo_path(data_cfg["train"]),
         vocab=repo_path(data_cfg["vocab"]),
         mode="caption",
         feature_dir=repo_path(feature_dir) if feature_dir else None,
         feature_mode=feature_mode,
     )
     val_dataset = KTVICDataset(
-        jsonl_path=repo_path(data_cfg["val"]),         # <--- Bọc thêm repo_path()
+        jsonl_path=repo_path(data_cfg["val"]),
         vocab=repo_path(data_cfg["vocab"]),
         mode="caption",
         feature_dir=repo_path(feature_dir) if feature_dir else None,

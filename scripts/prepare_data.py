@@ -1,5 +1,3 @@
-"""CLI điều phối chuẩn bị KTVIC; chạy được từ mọi current working directory."""
-
 from __future__ import annotations
 
 import argparse
@@ -9,10 +7,9 @@ from pathlib import Path
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-# Repository hiện chưa có packaging metadata; entrypoint dùng đúng src package.
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-from image_captioning.data.prepare_ktvic import prepare_data  # noqa: E402
+from image_captioning.data.prepare_ktvic import prepare_data
 
 
 def main(argv: list[str] | None = None) -> int:

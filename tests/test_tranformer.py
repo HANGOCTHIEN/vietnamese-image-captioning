@@ -30,7 +30,7 @@ def make_batch(b=B, t=T, n_regions=49):
     return feats, caps
 
 
-# ---------------- shape & cấu trúc ----------------
+
 def test_forward_shape_4d_and_3d_input():
     torch.manual_seed(0)
     m = make_model().eval()
@@ -38,7 +38,7 @@ def test_forward_shape_4d_and_3d_input():
     inp = caps[:, :-1]
     assert m(feats4d, inp).shape == (B, T - 1, V)
 
-    feats3d = feats4d.flatten(2).transpose(1, 2)  # (B, 49, C)
+    feats3d = feats4d.flatten(2).transpose(1, 2)
     assert m(feats3d, inp).shape == (B, T - 1, V)
     assert torch.allclose(m(feats4d, inp), m(feats3d, inp), atol=1e-5)
 
@@ -53,7 +53,7 @@ def test_pad_embedding_is_zero():
     assert torch.all(m.embed.weight[PAD] == 0)
 
 
-# ---------------- tính đúng đắn của mask ----------------
+
 def test_causal_mask_no_future_leak():
     """Đổi token ở vị trí tương lai thì logits các vị trí trước đó không đổi."""
     torch.manual_seed(0)
@@ -62,7 +62,7 @@ def test_causal_mask_no_future_leak():
     inp = caps[:, :-1]
     inp2 = inp.clone()
     k = 5
-    inp2[:, k:] = torch.randint(3, V, inp2[:, k:].shape)  # đổi phần từ vị trí k trở đi
+    inp2[:, k:] = torch.randint(3, V, inp2[:, k:].shape)
     with torch.no_grad():
         out1, out2 = m(feats, inp), m(feats, inp2)
     assert torch.allclose(out1[:, :k], out2[:, :k], atol=1e-5)
@@ -99,7 +99,7 @@ def test_image_conditioning():
     assert not torch.allclose(a, b, atol=1e-5)
 
 
-# ---------------- huấn luyện ----------------
+
 def test_backward_gradients():
     torch.manual_seed(0)
     m = make_model().train()
@@ -155,7 +155,7 @@ def test_overfit_and_generate():
     assert beam == caps[0, 1:-1].tolist()
 
 
-# ---------------- suy luận ----------------
+
 def test_generate_output_format():
     torch.manual_seed(0)
     m = make_model()
@@ -211,7 +211,7 @@ if __name__ == "__main__":
         try:
             fn()
             print(f"PASS  {name}")
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             failed += 1
             print(f"FAIL  {name}: {type(e).__name__}: {e}")
     print(f"\n{len(tests) - failed}/{len(tests)} passed")

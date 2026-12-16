@@ -5,16 +5,14 @@ from torch.utils.data import Dataset
 
 
 class ClipCaptionDataset(Dataset):
-    """Mỗi mẫu = (đặc trưng CLIP đã cache, 1 caption).
-    Mỗi ảnh có 5 caption nên được trải ra 5 mẫu."""
 
     def __init__(self, jsonl_path, feature_path):
         blob = torch.load(feature_path, map_location="cpu")
-        self.features = blob["features"]  # [N, 197, 768], fp16
+        self.features = blob["features"]
         id2idx = {img_id: k for k, img_id in enumerate(blob["image_ids"])}
 
-        self.samples = []  # (chỉ số đặc trưng, caption)
-        self.refs = {}     # chỉ số đặc trưng -> list caption tham chiếu
+        self.samples = []
+        self.refs = {}
         with open(jsonl_path, encoding="utf-8") as f:
             for line in f:
                 rec = json.loads(line)
@@ -32,7 +30,6 @@ class ClipCaptionDataset(Dataset):
 
 
 class CaptionCollator:
-    """Gom batch: xếp chồng đặc trưng, token hóa caption bằng tokenizer BARTpho."""
 
     def __init__(self, tokenizer, max_len=48):
         self.tokenizer = tokenizer
@@ -49,5 +46,5 @@ class CaptionCollator:
             return_tensors="pt",
         )
         labels = enc["input_ids"].clone()
-        labels[labels == self.tokenizer.pad_token_id] = -100  # loss bỏ qua padding
+        labels[labels == self.tokenizer.pad_token_id] = -100
         return {"feats": feats, "labels": labels}

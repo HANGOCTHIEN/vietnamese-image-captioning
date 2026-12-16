@@ -1,5 +1,3 @@
-"""Tokenizer âm tiết và vocabulary deterministic, bảo toàn văn bản tiếng Việt."""
-
 from __future__ import annotations
 
 import json
@@ -11,11 +9,6 @@ from typing import Iterable, Sequence
 
 
 def normalize_caption(text: str) -> str:
-    """Chuẩn hóa NFC, BOM, control và khoảng trắng; giữ hoa/thường, dấu câu.
-
-    Khoảng trắng Unicode được gom thành một dấu cách. Control Cc không phải
-    khoảng trắng và BOM bị loại; surrogate không hợp lệ gây lỗi rõ ràng.
-    """
     if not isinstance(text, str):
         raise TypeError("caption phải là str.")
     if any(unicodedata.category(char) == "Cs" for char in text):
@@ -29,16 +22,12 @@ def normalize_caption(text: str) -> str:
 
 
 def tokenize(text: str) -> list[str]:
-    """Tách theo khoảng trắng, giữ dấu câu gắn với âm tiết để ghép lại chính xác.
 
-    Đây là syllable-level baseline, không phải Vietnamese word segmentation.
-    Không tách riêng dấu câu giúp decode khôi phục đúng caption đã chuẩn hóa.
-    """
     return normalize_caption(text).split()
 
 
 class VietnameseTokenizer:
-    """Vocabulary chỉ được xây từ caption train, với special IDs cố định."""
+
 
     special_tokens = {"pad": "<pad>", "bos": "<bos>",
                       "eos": "<eos>", "unk": "<unk>"}
@@ -58,11 +47,9 @@ class VietnameseTokenizer:
 
     @staticmethod
     def tokenize(text: str) -> list[str]:
-        """Trả các token âm tiết từ caption chuẩn, không dùng segment_caption."""
         return tokenize(text)
 
     def build_vocab(self, train_captions: Iterable[str]) -> "VietnameseTokenizer":
-        """Đếm token train; sắp theo (-frequency, token) rồi gán ID ổn định."""
         counts: Counter[str] = Counter()
         maximum = 0
         for caption in train_captions:
@@ -82,7 +69,6 @@ class VietnameseTokenizer:
         return self
 
     def encode(self, text: str, add_special_tokens: bool = True) -> list[int]:
-        """Mã hóa caption, dùng UNK cho token lạ và tùy chọn thêm BOS/EOS."""
         tokens = tokenize(text)
         if set(tokens).intersection(self.special_tokens.values()):
             raise ValueError("Caption chứa special token dành riêng.")
@@ -92,7 +78,6 @@ class VietnameseTokenizer:
     def decode(
         self, token_ids: Sequence[int], skip_special_tokens: bool = True
     ) -> str:
-        """Ghép token bằng dấu cách; giữ UNK hiển thị, bỏ PAD/BOS/EOS khi yêu cầu."""
         id_to_token = {index: token for token, index in self.token_to_id.items()}
         tokens = []
         for index in token_ids:
@@ -104,7 +89,6 @@ class VietnameseTokenizer:
         return " ".join(tokens)
 
     def to_dict(self) -> dict:
-        """Lấy metadata và bảng ID để lưu JSON UTF-8 và kiểm toán."""
         return {
             "token_to_id": dict(self.token_to_id),
             "special_tokens": dict(self.special_tokens),
@@ -119,7 +103,6 @@ class VietnameseTokenizer:
         }
 
     def save_vocab(self, path: str | Path) -> None:
-        """Lưu vocabulary; không âm thầm ghi đè một vocabulary khác đã tồn tại."""
         path = Path(path)
         content = json.dumps(self.to_dict(), ensure_ascii=False, indent=2, sort_keys=True) + "\n"
         if path.exists():
@@ -131,7 +114,6 @@ class VietnameseTokenizer:
 
     @classmethod
     def from_dict(cls, data: dict) -> "VietnameseTokenizer":
-        """Nạp và kiểm tra schema vocabulary, ID liên tiếp và chính sách tokenizer."""
         if not isinstance(data, dict):
             raise ValueError("Vocabulary phải là JSON object.")
         config = data.get("tokenization", {})
@@ -165,5 +147,4 @@ class VietnameseTokenizer:
 
     @classmethod
     def load_vocab(cls, path: str | Path) -> "VietnameseTokenizer":
-        """Nạp vocabulary từ file JSON UTF-8, không xây lại từ val/test."""
         return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))

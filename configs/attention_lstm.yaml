@@ -6,4 +6,3 @@ decoder:
   hidden_dim: 512
   attention_dim: 256
   dropout: 0.3
-# Kiểm tra tên class/constructor thực tế sau khi merge decoder.

@@ -1,4 +1,3 @@
-"""Đánh giá các checkpoint CNN captioning trên tập test KTVIC."""
 from __future__ import annotations
 
 import argparse
